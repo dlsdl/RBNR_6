@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+*.log
+tmp_*
+.playwright/
+.playwright-cli/
+.trae/
+.trae-html-share-packages/
+.env
+.DS_Store

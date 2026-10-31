@@ -1,0 +1,19 @@
+{
+  "name": "rbnr",
+  "version": "0.1.0",
+  "description": "大数之路 Road of Big Number, RBN",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "break_eternity.js": "1.4.2",
+    "metanum": "^2.1.1",
+    "pako": "^3.0.3"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
