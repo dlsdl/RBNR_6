@@ -21,11 +21,14 @@ const producers = []      // (s, d, dt) 研究链增长等
 const transforms = []     // (s, d, gains, dt) 对数膨胀指数塔削减等
 const postTicks = []      // (s, d, dt) 纪录、天文学家批次过期
 const autoBuyers = []     // (s, d) 自动化购买
+const timeSpeeds = []     // (s) -> 全局时间倍率（花园等级等）
 
 export function addProducer(fn) { producers.push(fn) }
 export function addTransform(fn) { transforms.push(fn) }
 export function addPostTick(fn) { postTicks.push(fn) }
-export function addAutoBuyer(fn) { autoBuyers.push(fn) }
+// skipFrozen=false 的自动化在第0~3层冻结后继续运行（第4层及以后的系统）
+export function addAutoBuyer(fn, skipFrozen = true) { fn.skipFrozen = skipFrozen; autoBuyers.push(fn) }
+export function addTimeSpeed(fn) { timeSpeeds.push(fn) }
 
 export function getState() { return state }
 export function getDerived() { return lastDerived }
@@ -109,7 +112,11 @@ function tick() {
   const s = state
 
   // 时间碎片转化器：按真实时间消耗碎片，得到全局时间加速倍率
-  const dt = realDt * applyTimeFrag(s, realDt)
+  let speed = 1
+  for (const fn of timeSpeeds) {
+    try { const v = fn(s); if (v > 0) speed *= v } catch (e) { console.error('[timeSpeed]', e) }
+  }
+  const dt = realDt * applyTimeFrag(s, realDt) * speed
 
   s.meta.playtime += dt
   s.primes.sec = d(s.primes.sec).add(dt)
@@ -142,8 +149,9 @@ function tick() {
   }
 
   for (const fn of postTicks) { try { fn(s, der, dt) } catch (e) { console.error('[postTick]', e) } }
-  if (!s.ord.frozen) {
-    for (const fn of autoBuyers) { try { fn(s, der) } catch (e) { console.error('[autoBuyer]', e) } }
+  for (const fn of autoBuyers) {
+    if (s.ord.frozen && fn.skipFrozen !== false) continue
+    try { fn(s, der) } catch (e) { console.error('[autoBuyer]', e) }
   }
 
   watchTimer += realDt

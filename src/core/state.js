@@ -63,6 +63,7 @@ export function defaultState() {
       log: false,
       dilation: false,
       singularity: false,
+      garden: false,
       firstExpTrophy: false,
       softcapOnce: false
     },
@@ -109,15 +110,19 @@ export function defaultState() {
       energy: MZERO,      // 九头蛇能量（果报1次后为充能九头蛇能量）
       total: MZERO,       // 累计九头蛇能量（U5-2 用）
       charged: false,
+      compressed: false,  // 第2次果报：充能 → 压缩
+      modeResets: 0,      // Hydra模式特殊重置次数
       trans: MZERO, asc: MZERO, beyond: MZERO, rebirth: MZERO, // 九头蛇引擎四值（MetaNum）
       autoT: false, autoA: false, autoB: false, autoR: false,
       heads: MZERO, chops: MZERO, chopsTotal: MZERO, // 砍蛇游戏
       hydra: 1, mode: 'normal', autoChop: false,
-      dil: { active: false, enteredAt: 0, solvents: [0, 0, 0, 0, 0, 0, 0, 0, 0], snap: null, solution: MZERO, best: MZERO, prions: 0 },
+      dil: { active: false, enteredAt: 0, solvents: [0, 0, 0, 0, 0, 0, 0, 0, 0], snap: null, solution: MZERO, best: MZERO, prions: MZERO },
+      lastResetAt: Date.now(), // 上次九头蛇重置时间（U5D-1 稀释外朊病毒增长用）
       accel: 0            // 加速器等级（果报1次后解锁，占位）
     },
     ne: {
       energy: MZERO,      // 非递归能量
+      compressed: false,  // 第2次果报：压缩非递归能量
       total: MZERO,       // 非递归能量累计（显示用）
       resets: 0,          // 非递归重置次数
       startAt: Date.now(),// 本次非递归重置起点（NRT7-1 用）
@@ -135,12 +140,42 @@ export function defaultState() {
     },
     nt3: { x: M(11), x31: MONE, x32: MONE, x33: MONE, t31: MONE, t32: MONE, t33: MONE },
     nt4: { x: MZERO, a: MZERO, b: MONE, c: MONE },
-    nt5: { ded: MZERO, page: 1, lem: [false, false, false, false, false], b1: 0, b2: 0, b3: 0, b4: 0, u: Object.create(null) },
+    nt5: { ded: MZERO, page: 1, lem: [false, false, false, false, false], bmsLem: [false, false, false, false, false], b1: 0, b2: 0, b3: 0, b4: 0, u: Object.create(null) },
     gb: { count: 0, unlocked: false },
     tf: {
       count: 0,                 // 当前时间碎片数量
       conv: null,               // 已开启的转化器索引 0~3（null=关闭）
-      genReady: [0, 0, 0, 0]    // 各生成器冷却结束时间戳（毫秒）
+      genReady: [0, 0, 0, 0],   // 各生成器冷却结束时间戳（毫秒）
+      discount: 0              // 神谕重置愿力折扣（收取碎片累计）
+    },
+    // ---- 果报1次后内容 ----
+    bms: {
+      energy: MZERO,
+      dims: [0, 0, 0, 0],           // 四个维度购买次数
+      made: [MZERO, MZERO, MZERO, MZERO],
+      prog: [0, 0, 0, 0]
+    },
+    hm: {
+      p1: [0, 0, 0, 0, 0], p2: [0, 0, 0, 0, 0], p3: [0, 0, 0, 0, 0], pw: 0,
+      e1: MZERO, e2: MZERO, e3: MZERO, ew: MZERO
+    },
+    unocf: {
+      started: false,
+      count: MZERO,
+      cof: [MZERO, MZERO, MZERO, MZERO]
+    },
+    garden: {
+      ideas: MZERO, entropy: MZERO, insp: MZERO,
+      totalIdeas: MZERO, totalEntropy: MZERO,
+      gens: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      gup: Array.from({ length: 10 }, () => [0, 0, 0, 0]),
+      level: 1,
+      bursts: 0,
+      mult: [0, 0, 0, 0]
+    },
+    oracle: {
+      level: 0, prog: 0, bits: 0, wish: 0, resets: 0, spent: 0,
+      cells: Array(49).fill(0)
     },
     stats: {
       reset: { add: 0, mult: 0, exp: 0 },

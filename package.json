@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "break_eternity.js": "1.4.2",
-    "metanum": "^2.1.1",
+    "metanum": "^2.1.2",
     "pako": "^3.0.3"
   },
   "devDependencies": {

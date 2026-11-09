@@ -41,12 +41,12 @@ export function nt1Rates(s) {
   const z1 = d(owned(s, 'NT1-B4')).pow(1 + 1 * owned(s, 'NT1-U4')).mul(b8)
   const ts1 = d(owned(s, 'NT1-B5')).mul(b8)
   let u1 = owned(s, 'NT1-U1') > 0 ? d(s.res.me).add(1).floor() : ONE
-  // u2-9 升层：x 获取速度中的 u1 变成 4 次方
-  if (s.dil.active && s.dil.asc['u2-9']) u1 = u1.pow(4)
+  // u2-9 升层：x 获取速度中的 u1 变成 1.1 次方
+  if (s.dil.active && s.dil.asc['u2-9']) u1 = u1.pow(1.1)
   let rx = x1.mul(x2).mul(u1).mul(v.y).mul(v.z).mul(v.ts)
   let ry = y1.mul(v.z).mul(v.ts)
-  // 对数膨胀升层 u2-5：x、y 增长率指数 →4
-  if (s.dil.active && s.dil.asc['u2-5']) { rx = rx.pow(4); ry = ry.pow(4) }
+  // 对数膨胀升层 u2-5：x、y 增长率指数 →1.05
+  if (s.dil.active && s.dil.asc['u2-5']) { rx = rx.pow(1.05); ry = ry.pow(1.05) }
   const rz = z1.mul(v.ts)
   const rts = ts1
   return { rx, ry, rz, rts, x1, x2, y1, z1, ts1, u1 }

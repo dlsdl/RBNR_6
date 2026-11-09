@@ -1,9 +1,8 @@
-// research/nt3.js —— 研究3 · 增长层级（第4层解锁，U4-4）
+// research/nt3.js —— 研究3 · 增长层级（第4层解锁，U4-5）
 // x₃ 每秒增加 (x₃₁·t₃₁)^((x₃₂·t₃₂)^(x₃₃·t₃₃))（六数初始均为 1）
 // α = sup{β | H_β(B_H) ≤ x₃}（H 为 Hardy 层级，MetaNum.hardy(β, B_H)）
 // τ₃ = g_α(B_S)（慢增长层级：把 α 的 CNF 中的 ω 换成 B_S，即 β 的 B_H 数字按 B_S 重解读）
-// 加成：序数增加速度 ×τ₃；NT3-U4 再 ×底数
-import { M, MZERO, MONE, mpow, mmul, madd, fmtM, mhardy, mToInt } from '../../core/metanum.js'
+import { M, MZERO, MONE, mpow, mmul, madd, msub, fmtM, mhardy, mToInt } from '../../core/metanum.js'
 import { registerMany } from '../../core/ordbuy.js'
 import { addProducer } from '../../core/engine.js'
 import { addOrdMult } from '../../core/ordinal.js'
@@ -65,9 +64,10 @@ export function tau3(s) {
 
 // 速度贡献
 addOrdMult((s) => {
-  if (!s.unlock.nt3) return M(1)
+  //溶剂中数论研究3失效
+  if (!s.unlock.nt3 || s.he.dil.active) return M(1)
   let m = tau3(s)
-  if (s.up['NT3-U4'] > 0) m = mmul(m, baseOf(s))
+  if (s.up['NT3-U4'] > 0) m = mmul(mpow(2, msub(10, baseOf(s))), m)
   return m
 })
 
@@ -81,7 +81,7 @@ const DEFS = [
   { id: 'NT3-U1', title: 'NT3-U1', curr: () => 'ord', max: () => 1, desc: '生产 1 t₃₁ 每秒。', priceText: () => 'ω^(ω×3)', price: (s) => mpow(M(baseOf(s)), mmul(M(baseOf(s)), 3)), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-U2', title: 'NT3-U2', curr: () => 'ord', max: () => 1, desc: '生产 0.1 t₃₂ 每秒。', priceText: () => 'ω^(ω³)', price: (s) => mpow(M(baseOf(s)), mpow(M(baseOf(s)), 3)), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-U3', title: 'NT3-U3', curr: () => 'ord', max: () => 1, desc: '生产 0.01 t₃₃ 每秒。', priceText: () => 'ω^(ω^ω+1)', price: (s) => mpow(M(baseOf(s)), madd(mpow(M(baseOf(s)), M(baseOf(s))), 1)), unlocked: (s) => s.unlock.nt3 },
-  { id: 'NT3-U4', title: 'NT3-U4', curr: () => 'ord', max: () => 1, desc: '序数增长速度乘以底数。', priceText: () => 'ω^(ω×2)', price: (s) => mpow(M(baseOf(s)), mmul(M(baseOf(s)), 2)), unlocked: (s) => s.unlock.nt3 },
+  { id: 'NT3-U4', title: 'NT3-U4', curr: () => 'ord', max: () => 1, desc: '序数增长速度乘以2^(10-底数)。', priceText: () => 'ω^(ω×2)', price: (s) => mpow(M(baseOf(s)), mmul(M(baseOf(s)), 2)), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-U5', title: 'NT3-U5', curr: () => 'ord', max: () => 1, desc: 'τ₃ 公式 g_α(B_S) 变成 g_α(g_α(B_S))。', priceText: () => 'ω^(ω×4+1)', price: (s) => mpow(M(baseOf(s)), madd(mmul(M(baseOf(s)), 4), 1)), unlocked: (s) => s.unlock.nt3 }
 ]
 registerMany(DEFS)

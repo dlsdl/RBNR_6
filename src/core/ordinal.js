@@ -14,7 +14,7 @@ export const MIN_BASE = 4
 export const MAX_BASE = 10
 
 // 加粗解锁性升级（策划案：除特殊说明外永不重置；果报除外——果报重置包括加粗的升级）
-export const BOLD_UPS = new Set(['U4-4', 'U4-5', 'U4-6', 'U4-7', 'U5-13', 'U5-16'])
+export const BOLD_UPS = new Set(['U4-5', 'U4-6', 'U4-7', 'U4-8', 'U5-13', 'U5-16'])
 
 // 记号极限（prss 的极限，Z1）= 4↑↑4 ≈ e4.036e153（策划案固定值）
 export const NOTATION_LIMIT = (() => {
@@ -23,9 +23,20 @@ export const NOTATION_LIMIT = (() => {
   return v
 })()
 
+// 以下阈值来自策划案第二阶段
+export const HYDRA_MODE_REQ = M(4).pent(4)      // 4↑↑↑4
+export const BO_LIMIT = M(4).aperionate(4)      // 4{ω²}4
+export const BMS_LIMIT = M(4).iterate(4)        // 4{ω^ω}4（BMS 记号极限）
+
+// 当前序数值上限：第1次果报后扩展到 BMS 记号极限
+export function ordCap(s) {
+  return s.gb && s.gb.count >= 1 ? BMS_LIMIT : NOTATION_LIMIT
+}
+
 // prss 底数由升级推导：10 - U4-2 等级 - U5-14 - U5-15，下限 4（ε0 只能于底数4达成）
 export function baseOf(s) {
-  const b = MAX_BASE - (s.up['U4-2'] || 0) - (s.up['U5-14'] || 0) - (s.up['U5-15'] || 0)
+  const u42 = (s.up['U4-2'] || 0)
+  const b = MAX_BASE - u42 - (s.up['U5-14'] || 0) - (s.up['U5-15'] || 0)
   return Math.max(MIN_BASE, Math.min(MAX_BASE, b))
 }
 
@@ -102,7 +113,7 @@ export function valueToSeq(v, b, budget = { left: SEQ_BUDGET }) {
 
 // ---------- 显示 ----------
 // 长序列截断（策划案：保留最大的若干项后加省略号）
-export function seqText(seq, keepHead = 12, keepTail = 4) {
+export function seqText(seq, keepHead = 16, keepTail = 4) {
   if (!seq.length) return '()'
   const body = seq.join(',')
   if (seq.length <= keepHead + keepTail + 1) return `(${body})`
@@ -111,8 +122,11 @@ export function seqText(seq, keepHead = 12, keepTail = 4) {
 
 // 序数值 → prss 文本（带缓存：只按时间节流。序数值每帧都在增长，若按值做 key，
 // 塔级数值的分解会每帧重算（几十 ms/次）把主循环饿死）
+// 第1次果报后：序数值超过 prss 记号极限即不再变化，固定显示极限序列
+const PRSS_FROZEN_TEXT = '(0,1,2,3,4,…)'
 let _cache = { at: 0, text: '', src: '' }
 export function ordinalText(s, now = performance.now()) {
+  if (s.gb && s.gb.count >= 1 && s.ord.value.gte(NOTATION_LIMIT)) return PRSS_FROZEN_TEXT
   const key = `${baseOf(s)}|${fmtM(s.ord.value, 4)}`
   if (now - _cache.at > 250 || _cache.src !== key) {
     _cache = { at: now, text: seqText(valueToSeq(s.ord.value, baseOf(s))), src: key }
@@ -220,9 +234,9 @@ export function addOrdMult(fn) { speedMods.push(fn) }
 export function addOrdExp(fn) { speedExps.push(fn) }
 
 export function ordBaseGain(s) {
-  // 基础每秒获得序数值：打破无限后为 1 + U4-1 等级
+  // 基础每秒获得序数值：打破无限后为 1 + U4-1 等级（第1次果报使 U4-1 失效）
   if (!s.ord.broken) return MZERO
-  return M(1 + (s.up['U4-1'] || 0))
+  return M(1 + (s.gb && s.gb.count >= 1 ? 0 : (s.up['U4-1'] || 0)))
 }
 
 export function ordGain(s) {
@@ -239,18 +253,20 @@ export function ordGain(s) {
   return mmul(ordBaseGain(s), mpow(mult, exp))
 }
 
-// 序数值入账（突破无限后按秒增长，上限为记号极限）
+// 序数值入账（突破无限后按秒增长，上限为当前记号极限）
 export function addOrdinal(s, amount) {
   if (!s.ord.broken) return
+  const cap = ordCap(s)
   let v = madd(s.ord.value, amount)
-  if (v.gt(NOTATION_LIMIT)) v = NOTATION_LIMIT
+  if (v.gt(cap)) v = cap
   const gained = msub(v, s.ord.value)
   s.ord.value = v
   if (gained.gt(0)) s.ord.total = madd(s.ord.total || MZERO, gained)
 }
 
 export default {
-  MIN_BASE, MAX_BASE, BOLD_UPS, NOTATION_LIMIT, baseOf, seqValue, valueToSeq, seqText, ordinalText,
+  MIN_BASE, MAX_BASE, BOLD_UPS, NOTATION_LIMIT, HYDRA_MODE_REQ, BO_LIMIT, BMS_LIMIT, ordCap,
+  baseOf, seqValue, valueToSeq, seqText, ordinalText,
   cnfText, ordinalCNF,
   ordV, ordAtLeast, addOrdMult, addOrdExp, ordGain, ordBaseGain, addOrdinal
 }

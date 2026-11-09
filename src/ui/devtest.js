@@ -4,10 +4,12 @@ import { el, setText } from './dom.js'
 import { addTab } from './tabs.js'
 import { getState } from '../core/engine.js'
 import { d } from '../core/bignum.js'
-import { M, fmtM } from '../core/metanum.js'
+import { M, MZERO, mmax, fmtM } from '../core/metanum.js'
 import { fmt } from '../core/format.js'
-import { breakInfinity } from '../layers/ordinal.js'
-import { NOTATION_LIMIT } from '../core/ordinal.js'
+import { breakInfinity, resetLayers4to7, REQUIRE } from '../layers/g4/core.js'
+import { NOTATION_LIMIT, BMS_LIMIT, ordV, baseOf } from '../core/ordinal.js'
+import { TREE } from '../layers/g6/core.js'
+import { activateApples } from '../layers/g1/apples.js'
 import { emit, EVT } from '../core/events.js'
 
 const DEV = import.meta.env.DEV
@@ -27,50 +29,240 @@ const M_ROWS = [
   { name: '证明论能量', get: (s) => s.pe.energy, set: (s, v) => { s.pe.energy = v } }
 ]
 
+// ---- 进度切换：各层完成状态 ----
+const upMin = (s, id, n = 1) => { s.up[id] = Math.max(s.up[id] || 0, n) }
+// 资源只升不降（避免在后期点早期按钮时回退资源）
+const dMax = (cur, min) => { const c = d(cur); return c.gt(min) ? c : d(min) }
+
+// 第0层 · 后继：升级买满，解锁加法层
+function stageL0(s) {
+  upMin(s, 'U0-1'); upMin(s, 'U0-2'); upMin(s, 'U0-3', 20); upMin(s, 'U0-4')
+  s.unlock.add = true
+  if (!s.ord.frozen) s.res.number = dMax(s.res.number, 1e9)
+}
+
+// 第0~1层 · 加法：U1 全买，解锁乘法层
+function stageL01(s) {
+  stageL0(s)
+  s.unlock.addUp = true
+  upMin(s, 'U0-3', 50)
+  for (const [id, n] of Object.entries({
+    'U1-1': 1, 'U1-2': 1, 'U1-3': 10, 'U1-4': 1, 'U1-5': 1, 'U1-6': 1, 'U1-7': 10, 'U1-8': 1
+  })) upMin(s, id, n)
+  activateApples(s)
+  s.unlock.mult = true
+  if (!s.ord.frozen) {
+    s.res.number = dMax(s.res.number, 1e15)
+    s.res.ae = dMax(s.res.ae, 1e15)
+  }
+}
+
+// 第0~2层 · 乘法：U2 全买，解锁指数层
+function stageL02(s) {
+  stageL01(s)
+  s.unlock.multUp = true
+  for (const id of ['U2-1', 'U2-2', 'U2-4', 'U2-5', 'U2-6', 'U2-8', 'U2-9', 'U2-10', 'U2-12']) upMin(s, id)
+  upMin(s, 'U2-3', 100); upMin(s, 'U2-7', 100); upMin(s, 'U2-11', 100)
+  s.primes.free2 = true
+  s.unlock.exp = true
+  if (!s.ord.frozen) {
+    s.res.number = dMax(s.res.number, 1e100)
+    s.res.ae = dMax(s.res.ae, 1e15)
+    s.res.me = dMax(s.res.me, 1e100)
+  }
+}
+
+// 第0~3层 · 指数：U3 全买，奇点生成器就绪（未启动）
+function stageL03(s) {
+  stageL02(s)
+  s.unlock.expUp = true
+  for (let i = 1; i <= 16; i++) upMin(s, `U3-${i}`)
+  upMin(s, 'U3-3', 100); upMin(s, 'U3-7', 100); upMin(s, 'U3-11', 100); upMin(s, 'U3-15', 100)
+  s.unlock.board = true
+  s.unlock.log = true
+  s.unlock.dilation = true
+  s.unlock.singularity = true
+  if (!s.ord.frozen) {
+    s.res.ee = dMax(s.res.ee, 1e100)
+    s.res.number = dMax(s.res.number, REQUIRE)
+  }
+}
+
+// 打破无限
+function stageBreak(s) {
+  stageL03(s)
+  if (s.ord.broken) return
+  s.ord.inf = 10
+  for (let i = 60; i <= 69; i++) s.ord.days[`Uqol${i}`] = true
+  s.ord.sing = true
+  breakInfinity(s)
+}
+
+// 第5层 · 九头蛇：U5 全买 + 砍蛇游戏 / 稀释 / 数论研究4 解锁
+function maxHydra(s) {
+  for (let i = 1; i <= 16; i++) upMin(s, `U5-${i}`)
+  for (let i = 1; i <= 10; i++) upMin(s, `U5H-${i}`)
+  upMin(s, 'U5H-1', 10)
+  s.he.autoChop = true
+  s.he.hydra = Math.max(s.he.hydra || 1, 5)
+  s.he.chops = MZERO
+  s.he.energy = mmax(s.he.energy, M('1e40'))
+  s.he.total = mmax(s.he.total, M('1e40'))
+  s.he.trans = mmax(s.he.trans, M('1e8'))
+  s.he.asc = mmax(s.he.asc, M('1e8'))
+  s.he.beyond = mmax(s.he.beyond, M('1e8'))
+  s.he.rebirth = mmax(s.he.rebirth, M('1e8'))
+  s.he.heads = mmax(s.he.heads, M('1e12'))
+  s.he.chopsTotal = mmax(s.he.chopsTotal, M('1e12'))
+  s.unlock.hydraGame = true
+  s.unlock.nt4 = true
+  s.unlock.dilute = true
+}
+
+// 第6层 · 非递归：U6 全买、里程碑满、研究树全开、挑战全通
+function maxNonrec(s) {
+  for (const id of ['U6-1', 'U6-2', 'U6-3', 'U6-4']) upMin(s, id)
+  s.ne.resets = Math.max(s.ne.resets || 0, 10)
+  s.ne.energy = mmax(s.ne.energy, M('1e50'))
+  s.ne.total = mmax(s.ne.total, M('1e50'))
+  s.ne.theo = mmax(s.ne.theo, M('1e6'))
+  for (const node of TREE) s.ne.tree[node.id] = true
+  s.ne.ch = [5, 5, 5, 5, 5, 5]
+}
+
+// 第4层 · prss（到解锁九头蛇层）
+function stageG4(s) {
+  stageBreak(s)
+  upMin(s, 'U4-1', 9); upMin(s, 'U4-2', 4); upMin(s, 'U4-3', 4); upMin(s, 'U4-4', 9)
+  upMin(s, 'U4-5'); upMin(s, 'U4-6')
+  upMin(s, 'U4-9', 35); upMin(s, 'U4-10', 35)
+  s.unlock.nt3 = true
+  s.unlock.hydra = true
+  s.ord.value = ordV.omegaOmega(baseOf(s))
+  s.ord.total = s.ord.value
+}
+
+// 第4~5层 · 解锁非递归层
+function stageG45(s) {
+  stageG4(s)
+  upMin(s, 'U4-7')
+  s.unlock.nonrec = true
+  maxHydra(s)
+  s.ord.value = ordV.omegaOmegaOmega(baseOf(s))
+  s.ord.total = s.ord.value
+}
+
+// 第4~6层 · 解锁证明论层
+function stageG46(s) {
+  stageG45(s)
+  upMin(s, 'U4-8')
+  s.unlock.proof = true
+  maxNonrec(s)
+  s.ord.value = ordV.epsilon0(baseOf(s))
+  s.ord.total = s.ord.value
+}
+
+// 第4~7层 · 证明研究5的 prss 良序性并到达记号极限（可进行第1次果报）
+function stageG47(s) {
+  stageG46(s)
+  s.unlock.nt5 = true
+  s.nt5.lem = [true, true, true, true, true]
+  s.nt5.ded = mmax(s.nt5.ded, M('1e100'))
+  s.pe.energy = mmax(s.pe.energy, M('1e10'))
+  s.pe.parse = [8, 0, 0, 0, 0, 0, 0]
+  s.unlock.garden = true
+  s.gb.unlocked = true
+  s.ord.value = NOTATION_LIMIT
+  s.ord.total = NOTATION_LIMIT
+}
+
+// 结算第1次果报（跳过动画）
+function firstGuobao(s) {
+  stageG47(s)
+  if ((s.gb.count || 0) < 1) {
+    s.gb.count = 1
+    s.he.charged = true
+    resetLayers4to7(s)
+  }
+}
+
+// （第1次果报后）第4层
+function stageG4b(s) {
+  firstGuobao(s)
+  upMin(s, 'U4-1', 9); upMin(s, 'U4-3', 4); upMin(s, 'U4-4', 9)
+  upMin(s, 'U4-5'); upMin(s, 'U4-6')
+  upMin(s, 'U4-9', 35); upMin(s, 'U4-10', 35)
+  s.unlock.nt3 = true
+  s.unlock.hydra = true
+  s.ord.value = ordV.omegaOmega(baseOf(s))
+  s.ord.total = s.ord.value
+}
+
+// （第1次果报后）第4~5层
+function stageG45b(s) {
+  stageG4b(s)
+  upMin(s, 'U4-7')
+  s.unlock.nonrec = true
+  maxHydra(s)
+  s.ord.value = ordV.omegaOmegaOmega(baseOf(s))
+  s.ord.total = s.ord.value
+}
+
+// （第1次果报后）第4~6层
+function stageG46b(s) {
+  stageG45b(s)
+  upMin(s, 'U4-8')
+  s.unlock.proof = true
+  maxNonrec(s)
+  s.ord.value = ordV.epsilon0(baseOf(s))
+  s.ord.total = s.ord.value
+}
+
+// （第1次果报后）第4~7层 · 证明 BMS 良序性并到达 BMS 记号极限（可进行第2次果报）
+function stageG47b(s) {
+  stageG46b(s)
+  s.unlock.nt5 = true
+  s.nt5.lem = [true, true, true, true, true]
+  s.nt5.bmsLem = [true, true, true, true, true]
+  s.nt5.ded = mmax(s.nt5.ded, M('1e100'))
+  s.pe.energy = mmax(s.pe.energy, M('1e10'))
+  s.pe.parse = [8, 0, 0, 0, 0, 0, 0]
+  s.unlock.garden = true
+  s.gb.unlocked = true
+  s.ord.value = BMS_LIMIT
+  s.ord.total = BMS_LIMIT
+}
+
+const STAGES = [
+  ['完成第0层', stageL0],
+  ['完成第0~1层', stageL01],
+  ['完成第0~2层', stageL02],
+  ['完成第0~3层', stageL03],
+  ['打破无限', stageBreak],
+  ['完成第4层', stageG4],
+  ['完成第4~5层', stageG45],
+  ['完成第4~6层', stageG46],
+  ['完成第4~7层（能进行第一次果报）', stageG47],
+  ['（第一次果报后）完成第4层', stageG4b],
+  ['（第一次果报后）完成第4~5层', stageG45b],
+  ['（第一次果报后）完成第4~6层', stageG46b],
+  ['（第一次果报后）完成第4~7层（能进行第二次果报）', stageG47b]
+]
+
 function mount(root) {
   root.insertAdjacentHTML('beforeend',
     '<h2>测试</h2><div class="tab-hint">开发专用（仅 npm run dev 可见）：跳转进度、直接修改主要资源。仅影响内存态，不自动保存之外的额外存档。</div>')
 
   // ---- 进度切换 ----
   root.appendChild(el('h3', '', '进度'))
-  const breakBtn = el('button', 'btn', '切换进度至打破无限后')
-  breakBtn.addEventListener('click', () => {
-    const s = getState()
-    if (s.ord.broken) {
-      emit(EVT.TOAST, { text: '已经打破过无限了。' })
-      return
-    }
-    s.ord.inf = 10
-    for (let i = 60; i <= 69; i++) s.ord.days['Uqol' + i] = true
-    s.ord.sing = true
-    s.unlock.singularity = true
-    breakInfinity(s)
-    emit(EVT.TOAST, { text: '已切换至打破无限后的进度。', cls: 'ms' })
-  })
-  root.appendChild(breakBtn)
-
-  const gbBtn = el('button', 'btn', '切换进度至能进行第一次果报')
-  gbBtn.addEventListener('click', () => {
-    const s = getState()
-    // 打破无限 + 序数世界
-    s.ord.inf = 10
-    for (let i = 60; i <= 69; i++) s.ord.days['Uqol' + i] = true
-    s.unlock.singularity = true
-    s.ord.sing = true
-    s.ord.broken = true
-    s.ord.frozen = true
-    s.ord.singOmega = true
-    // 果报前置：证明论已解锁、证明 prss 良序性的 5 个引理、到达记号极限
-    s.unlock.proof = true
-    s.unlock.nt5 = true
-    s.nt5.lem = [true, true, true, true, true]
-    s.gb.unlocked = true
-    s.gb.count = 0
-    s.ord.value = NOTATION_LIMIT
-    s.ord.total = NOTATION_LIMIT
-    emit(EVT.TOAST, { text: '已切换至可进行第一次果报的进度（序数已达记号极限，5 引理已证明）。', cls: 'ms' })
-  })
-  root.appendChild(gbBtn)
+  for (const [label, fn] of STAGES) {
+    const btn = el('button', 'btn', label)
+    btn.addEventListener('click', () => {
+      fn(getState())
+      emit(EVT.TOAST, { text: `已切换进度：${label}`, cls: 'ms' })
+    })
+    root.appendChild(btn)
+  }
 
   // ---- 资源修改 ----
   root.appendChild(el('h3', '', '资源修改'))

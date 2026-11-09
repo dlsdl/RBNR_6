@@ -17,12 +17,12 @@ const PHI = ONE.add(SQRT5).div(2)
 const R_SQRT2 = d(3).sub(d(2).mul(SQRT2)) // 3-2√2（√2 Pell 逼近的衰减因子）
 
 export const DEFS = [
-  { id: 'NT2-B1', title: 'NT2-B1', desc: 'x₂₁ 增加 1。', curr: () => 'number', cost: (s, b) => d(2).pow(d(2).pow(b+16)), max: () => 1e100, unlocked: (s) => s.unlock.nt2 },
-  { id: 'NT2-B2', title: 'NT2-B2', desc: 'x₂₂ +0.2。', curr: () => 'ee', cost: (s, b) => d(10).pow((b+1)*(b+1)), max: () => 1e100, unlocked: (s) => s.unlock.nt2 },
-  { id: 'NT2-B3', title: 'NT2-B3', desc: 'y₂₁ 增加 1。', curr: () => 'ee', cost: (s, b) => d(10000).mul(d(100).pow(b)), geo: { base: '1e4', rate: 100 }, max: () => 1e100, unlocked: (s) => s.unlock.nt2 },
-  { id: 'NT2-B4', title: 'NT2-B4', desc: 'y₂₂ +0.16。', curr: () => 'ee', cost: (s, b) => d(10).pow(9*(b+1)*(b+1)), max: () => 1e100, unlocked: (s) => s.unlock.nt2 },
+  { id: 'NT2-B1', title: 'NT2-B1', desc: 'x₂₁ 增加 1。', curr: () => 'number', cost: (s, b) => d(2).pow(d(2).pow(b+16)), max: () => 1e6, unlocked: (s) => s.unlock.nt2 },
+  { id: 'NT2-B2', title: 'NT2-B2', desc: 'x₂₂ +0.2。', curr: () => 'ee', cost: (s, b) => d(10).pow((b+1)*(b+1)), max: () => 1000, unlocked: (s) => s.unlock.nt2 },
+  { id: 'NT2-B3', title: 'NT2-B3', desc: 'y₂₁ 增加 1。', curr: () => 'ee', cost: (s, b) => d(100).mul(d(100).pow(b)), geo: { base: '100', rate: 100 }, max: () => 1e6, unlocked: (s) => s.unlock.nt2 },
+  { id: 'NT2-B4', title: 'NT2-B4', desc: 'y₂₂ +0.16。', curr: () => 'ee', cost: (s, b) => d(10).pow(9*(b+1)*(b+1)), max: () => 1000, unlocked: (s) => s.unlock.nt2 },
   { id: 'NT2-U1', title: 'NT2-U1', desc: 'm 的增加倍率 ×y^0.5。', curr: () => 'ee', cost: () => d('1e12'), max: () => 1, unlocked: (s) => s.unlock.nt2 },
-  { id: 'NT2-U2', title: 'NT2-U2', desc: 'm 的增加倍率再次 ×y^0.5。', curr: () => 'ee', cost: () => d('1e18'), max: () => 1, unlocked: (s) => s.unlock.nt2 },
+  { id: 'NT2-U2', title: 'NT2-U2', desc: 'm 的增加倍率再次 ×y^0.5。', curr: () => 'ee', cost: () => d('1e16'), max: () => 1, unlocked: (s) => s.unlock.nt2 },
   { id: 'NT2-U3', title: 'NT2-U3', desc: '麦粒底数 ×(1+log(m)/10)。', curr: () => 'ee', cost: () => d('1e30'), max: () => 1, unlocked: (s) => s.unlock.nt2 },
   { id: 'NT2-U4', title: 'NT2-U4', desc: 'm 降低对数膨胀层数 -(1+log(m)/100)，最大 -0.5。', curr: () => 'ee', cost: () => d('1e50'), max: () => 1, unlocked: (s) => s.unlock.nt2 }
 ]
@@ -143,7 +143,7 @@ registerPage(2, {
       <div class="nt-formula">
         τ₂A = 1-log₁₀(|√2-a<sub>n</sub>|)/100，a₁=1，a<sub>n+1</sub>=(a<sub>n</sub>+2)/(a<sub>n</sub>+1)<br/>
         τ₂B = 1-log₁₀(|φ-F<sub>m+1</sub>/F<sub>m</sub>|)/100（M-CB-7 解锁），<b>τ₂=τ₂A·τ₂B</b><br/>
-        效果：质因数效果 ^log10(τ₂+10)，质因数速度 ×τ₂。
+        效果：质因数效果 ^(1+log10(τ₂)/4)，质因数速度 ×τ₂。
       </div>`)
     const info = el('div', 'kv', '')
     root.appendChild(info)

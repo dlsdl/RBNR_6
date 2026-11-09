@@ -30,6 +30,7 @@ function mount(root) {
       if (Date.now() < s.tf.genReady[i]) return
       s.tf.genReady[i] = Date.now() + TF_GEN_COOLDOWN[i] * 1000
       s.tf.count += TF_GEN_YIELD[i]
+      s.tf.discount = Math.min(50, (s.tf.discount || 0) + [1, 5, 25, 125][i])
       emit(EVT.TOAST, { text: `获得 ${TF_GEN_YIELD[i].toLocaleString('en-US')} 时间碎片` })
       update(s)
     })

@@ -1,7 +1,8 @@
 // research/nt5.js —— 研究5 · 良序性（第6~7层解锁：完成 1 次非递归挑战6）
 // 推演能量：点击获得（NT5-B1 加成）、每秒自动点击（NT5-B2）、指数升级（B3/B4/U3）。
 // 第2页：证明 prss 的良序性（引理1~5）——第1次果报的前置条件之一。
-// 第3~5页：BMS / iblp / FOS 的良序性（果报后内容，占位）。
+// 第3页：证明 BMS 的良序性（引理1~5）——第2次果报的前置条件之一。
+// 第4~5页：iblp / FOS 的良序性（果报后内容，占位）。
 import { M, MZERO, MONE, mpow, mmul, madd, msub, fmtM } from '../../core/metanum.js'
 import { registerMany, owned, buy as ordBuy } from '../../core/ordbuy.js'
 import { addProducer, addAutoBuyer, getState } from '../../core/engine.js'
@@ -20,12 +21,23 @@ const LEMMAS = [
   { id: 'L5', cost: '1e308', name: '引理5', reward: '推演能量获得速度 ^1.5。' }
 ]
 
+// 第3页：BMS 的良序性（第2次果报前置）
+const BMS_LEMMAS = [
+  { cost: '1e2466', name: '引理1', reward: '压缩九头蛇能量获取 ×30000。' },
+  { cost: '1e20000', name: '引理2', reward: 'Hydra模式 ψ 效果增加（p系列产量 ×2）。' },
+  { cost: '1e150000', name: '引理3', reward: 'UNOCF 第五效果 ×30000。' },
+  { cost: 'e1e6', name: '引理4', reward: 'NT5-B5 和 NT5-B6 的价格变为原来的 0.5 次方。' },
+  { cost: 'e1e8', name: '引理5', reward: '大幅增加 BMS 维度速度（×1e6）。' }
+]
+
 // ---- 购买项（推演能量定价） ----
 const DEFS = [
   { id: 'NT5-B1', title: 'NT5-B1', curr: () => 'ded', max: () => Infinity, desc: '点击获得的推演能量增加（等级^指数）。', geo: { base: () => M(1), rate: 2 }, unlocked: (s) => s.unlock.nt5 },
   { id: 'NT5-B2', title: 'NT5-B2', curr: () => 'ded', max: () => Infinity, desc: '每秒自动点击（等级^指数）次获得推演能量按钮。', geo: { base: () => M(1), rate: 3 }, unlocked: (s) => s.unlock.nt5 },
-  { id: 'NT5-B3', title: 'NT5-B3', curr: () => 'ded', max: () => Infinity, desc: '每级使 NT5-B1 和 NT5-B2 的指数 +0.05。', geo: { base: () => M(1), rate: 1000 }, unlocked: (s) => s.unlock.nt5 },
-  { id: 'NT5-B4', title: 'NT5-B4', curr: () => 'ded', max: () => Infinity, desc: '每级使 NT5-U1 的指数 +0.05。', geo: { base: () => M(1), rate: 1e10 }, unlocked: (s) => s.unlock.nt5 },
+  { id: 'NT5-B3', title: 'NT5-B3', curr: () => 'ded', max: () => Infinity, desc: '每级使 NT5-B1 和 NT5-B2 的指数 +0.05（B5 提升增量，B6 降低价格）。', geo: { base: () => M(1), rate: (s) => Math.pow(1000, Math.pow(0.8, owned(s, 'NT5-B6')) || 1) }, unlocked: (s) => s.unlock.nt5 },
+  { id: 'NT5-B4', title: 'NT5-B4', curr: () => 'ded', max: () => Infinity, desc: '每级使 NT5-U1 的指数 +0.05（B5 提升增量，B6 降低价格）。', geo: { base: () => M(1), rate: (s) => Math.pow(1e10, Math.pow(0.8, owned(s, 'NT5-B6')) || 1) }, unlocked: (s) => s.unlock.nt5 },
+  { id: 'NT5-B5', title: 'NT5-B5', curr: () => 'ded', max: () => Infinity, desc: '每级使 NT5-B3 和 NT5-B4 的指数增加量 +0.01。（第1次果报解锁）', priceText: (s) => fmtM(bUpPrice('1e100', s)), price: (s) => bUpPrice('1e100', s), unlocked: (s) => s.unlock.nt5 && s.gb.count >= 1 },
+  { id: 'NT5-B6', title: 'NT5-B6', curr: () => 'ded', max: () => Infinity, desc: '每级使 NT5-B3 和 NT5-B4 的价格 ^0.8。（第1次果报解锁）', priceText: (s) => fmtM(bUpPrice('1e1000', s)), price: (s) => bUpPrice('1e1000', s), unlocked: (s) => s.unlock.nt5 && s.gb.count >= 1 },
   { id: 'NT5-U1', title: 'NT5-U1', curr: () => 'ded', max: () => 1, desc: '非递归能量加成推演能量获取 ×log(非递归能量+10)^指数。', priceText: () => '5e6', price: () => M('5e6'), unlocked: (s) => s.unlock.nt5 },
   { id: 'NT5-U2', title: 'NT5-U2', curr: () => 'ded', max: () => 1, desc: '你可以同时购买 3 列非递归研究树的第 5-7 行。', priceText: () => '1e8', price: () => M('1e8'), unlocked: (s) => s.unlock.nt5 },
   { id: 'NT5-U3', title: 'NT5-U3', curr: () => 'ded', max: () => 1, desc: 'NT5-B1 和 NT5-B2 的指数增加 1。', priceText: () => '5e9', price: () => M('5e9'), unlocked: (s) => s.unlock.nt5 },
@@ -35,11 +47,21 @@ const DEFS = [
 ]
 registerMany(DEFS)
 
+// B5/B6 价格：base^(等级²)，BMS 引理4 再开 0.5 次方
+function bUpPrice(baseStr, s) {
+  const lv = owned(s, baseStr === '1e1000' ? 'NT5-B6' : 'NT5-B5')
+  let p = mpow(M(baseStr), lv * lv)
+  if (s.nt5.bmsLem && s.nt5.bmsLem[3]) p = mpow(p, 0.5)
+  return p
+}
+
 // ---- 推演能量获取 ----
+function bStep(s, base) {
+  return (s.nt5.lem[2] ? 0.1 : 0.05) + 0.01 * owned(s, 'NT5-B5')
+}
 function bExp(s, base) {
   let e = base
-  const step = s.nt5.lem[2] ? 0.1 : 0.05 // 引理3：0.05 → 0.1
-  e += owned(s, 'NT5-B3') * step
+  e += owned(s, 'NT5-B3') * bStep(s)
   if (s.nt5.u['NT5-U3']) e += 1
   return e
 }
@@ -48,7 +70,7 @@ export function dedGainPerClick(s) {
   let g = Math.pow(Math.max(1, owned(s, 'NT5-B1')), bExp(s, 1))
   if (s.nt5.u['NT5-U1']) {
     const ne = s.ne.energy.toNumber()
-    g *= Math.pow(Math.log10(Math.max(10, ne + 10)), 1 + owned(s, 'NT5-B4') * (s.nt5.lem[2] ? 0.1 : 0.05))
+    g *= Math.pow(Math.log10(Math.max(10, ne + 10)), 1 + owned(s, 'NT5-B4') * bStep(s))
   }
   if (s.nt5.u['NT5-U5']) g *= Math.max(1, s.ne.theo.toNumber())
   if (s.nt5.lem[0]) g *= 10 // 引理1
@@ -84,7 +106,17 @@ addProducer((s, _d, dt) => {
 addAutoBuyer((s) => {
   if (!s.unlock.nt5 || !s.nt5.u['NT5-U4']) return
   for (const id of ['NT5-B1', 'NT5-B2', 'NT5-B3', 'NT5-B4']) ordBuy(id, 'max')
-})
+}, false)
+
+// ---- 引理（第3页：BMS 的良序性） ----
+function proveBmsLemma(s, i) {
+  if (s.nt5.bmsLem[i]) return
+  const cost = M(BMS_LEMMAS[i].cost)
+  if (s.nt5.ded.lt(cost)) return
+  s.nt5.ded = msub(s.nt5.ded, cost)
+  s.nt5.bmsLem[i] = true
+  emit(EVT.TOAST, { text: `证明了 BMS ${BMS_LEMMAS[i].name}：${BMS_LEMMAS[i].reward}`, cls: 'ms' })
+}
 
 // ---- 引理（第2页：prss 的良序性） ----
 function proveLemma(s, i) {
@@ -171,6 +203,33 @@ registerPage(5, {
         }
         lemUpdate(st)
         content._update = lemUpdate
+      } else if (page === 3) {
+        const info = el('div', 'kv', '')
+        content.appendChild(info)
+        const grid = el('div', 'ch-grid')
+        const refs = BMS_LEMMAS.map((L, i) => {
+          const card = el('div', 'ch-card')
+          card.innerHTML = `<div class="buy-title">${L.name} · ${L.cost} 推演能量</div><div class="ch-record">奖励：${L.reward}</div>`
+          const btn = el('button', 'btn', '证明')
+          btn.addEventListener('click', () => proveBmsLemma(st, i))
+          card.appendChild(btn)
+          grid.appendChild(card)
+          return { i, card, btn }
+        })
+        content.appendChild(grid)
+        const bmsUpdate = (s) => {
+          const done = s.nt5.bmsLem.filter(Boolean).length
+          info.innerHTML = `BMS 良序性证明进度：<b>${done}/5</b> ｜ 推演能量：${fmtM(s.nt5.ded)}<br/>`
+            + '证明全部 5 个引理后，到达 BMS 记号极限 4{ω^ω}4 即可进行第2次果报。'
+          for (const r of refs) {
+            const has = s.nt5.bmsLem[r.i]
+            r.card.classList.toggle('done', has)
+            r.btn.disabled = has || s.nt5.ded.lt(M(BMS_LEMMAS[r.i].cost))
+            r.btn.textContent = has ? '已证明' : '证明'
+          }
+        }
+        bmsUpdate(st)
+        content._update = bmsUpdate
       } else {
         content.appendChild(el('div', 'nt-locked', `${PAGE_TITLES[page - 1]}：果报后开放（后续内容仍在开发中）。`))
         content._update = null

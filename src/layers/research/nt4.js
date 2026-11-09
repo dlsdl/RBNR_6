@@ -9,11 +9,11 @@ import { addOrdMult } from '../../core/ordinal.js'
 import { registerPage } from './pages.js'
 import { mountOrdBuyables } from '../../ui/ordbuyables.js'
 import { el } from '../../ui/dom.js'
-import { nt4Mult } from '../dilute.js'
+import { nt4Mult } from '../g5/dilute.js'
 
 // 引擎四值乘积（MetaNum，不会溢出为 Infinity）
 function engineProduct(s) {
-  return mmul(mmul(M(s.he.trans), M(s.he.asc)), mmul(M(s.he.beyond), M(s.he.rebirth)))
+  return mmul(mmul(madd(s.he.trans,1), madd(s.he.asc,1)), mmul(madd(s.he.beyond,1), madd(s.he.rebirth,1)))
 }
 
 // f / g 的底（NT4-U1/U6：log₁₀ → log₂）
@@ -33,14 +33,14 @@ CURRENCIES.tau4 = { name: 'τ₄', get: (s) => tau4(s), set: () => {} }
 // b：基础 1；NT4-U3 基于转生值
 function bVal(s) {
   if (s.up['NT4-U3'] > 0 && s.he.trans.gt(0)) {
-    return madd(MONE, mdiv(mlog10(madd(s.he.trans, 1)), 10))
+    return madd(MONE, mdiv(mlog10(madd(s.he.trans, 1)), 20))
   }
   return MONE
 }
 // c：基础 1；NT4-U4 基于超越值
 function cVal(s) {
   if (s.up['NT4-U4'] > 0 && s.he.beyond.gt(0)) {
-    return madd(MONE, mdiv(mlog10(madd(s.he.beyond, 1)), 10))
+    return madd(MONE, mdiv(mlog10(madd(s.he.beyond, 1)), 20))
   }
   return MONE
 }
@@ -70,22 +70,22 @@ export function u54Mult(s) {
 // 价格对应 x₄ / τ₄ 的升级只要求数量，不消耗（CURRENCIES 的 set 为空操作）
 const DEFS = [
   { id: 'NT4-B1', title: 'NT4-B1', curr: () => 'he', max: () => Infinity, desc: 'a 的值 +1。', geo: { base: () => M(10), rate: 10 }, unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-B2', title: 'NT4-B2', curr: () => 'x4', max: () => Infinity, desc: 'a 变成 a^(1+等级/20)。需要 100×1e5^等级 的 x₄（不消耗）。', price: (s, b) => mmul(M(100), mpow(M('1e5'), b)), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U1', title: 'NT4-U1', curr: () => 'tau4', max: () => 1, desc: 'f(x) 公式中的 log₁₀ 变成 log₂。需要 1e3 τ₄（不消耗）。', price: () => M('1e3'), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U2', title: 'NT4-U2', curr: () => 'tau4', max: () => 1, desc: 'U5-2 的指数 +0.25。需要 1e4 τ₄（不消耗）。', price: () => M('1e4'), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U3', title: 'NT4-U3', curr: () => 'tau4', max: () => 1, desc: 'b 的值基于转生值 +log₁₀(转生值+1)/10。需要 1e5 τ₄（不消耗）。', price: () => M('1e5'), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U4', title: 'NT4-U4', curr: () => 'tau4', max: () => 1, desc: 'c 的值基于超越值 +log₁₀(超越值+1)/10。需要 1e6 τ₄（不消耗）。', price: () => M('1e6'), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U5', title: 'NT4-U5', curr: () => 'tau4', max: () => 1, desc: '九头蛇能量加成前2种重置的值获取 ×log₁₀(九头蛇能量+1)。需要 1e7 τ₄（不消耗）。', price: () => M('1e7'), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U6', title: 'NT4-U6', curr: () => 'tau4', max: () => 1, desc: 'g(x) 公式中的 log₁₀ 变成 log₂。需要 1e8 τ₄（不消耗）。', price: () => M('1e8'), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U7', title: 'NT4-U7', curr: () => 'tau4', max: () => 1, desc: '九头蛇能量加成后2种重置的值获取 ×log₁₀(九头蛇能量+1)。需要 1e9 τ₄（不消耗）。', price: () => M('1e9'), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U8', title: 'NT4-U8', curr: () => 'tau4', max: () => 1, desc: '九头蛇能量获取 ×10。需要 1e10 τ₄（不消耗）。', price: () => M('1e10'), unlocked: (s) => s.unlock.nt4 }
+  { id: 'NT4-B2', title: 'NT4-B2', curr: () => 'x4', max: () => Infinity, desc: '每级使 a 的指数 +0.1。', price: (s, b) => mmul(M(10), mpow(M(10), b)), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U1', title: 'NT4-U1', curr: () => 'tau4', max: () => 1, desc: 'f(x) 公式中的 log₁₀ 变成 log₂。', price: () => M(4), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U2', title: 'NT4-U2', curr: () => 'tau4', max: () => 1, desc: 'U5-1 的指数 +1。', price: () => M(5), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U3', title: 'NT4-U3', curr: () => 'tau4', max: () => 1, desc: 'b 的值基于转生值 +log₁₀(转生值+1)/20。', price: () => M(6), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U4', title: 'NT4-U4', curr: () => 'tau4', max: () => 1, desc: 'c 的值基于超越值 +log₁₀(超越值+1)/20。', price: () => M(9), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U5', title: 'NT4-U5', curr: () => 'tau4', max: () => 1, desc: '九头蛇能量加成前2种重置的值获取 ×log₁₀(九头蛇能量+1)。', price: () => M(36), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U6', title: 'NT4-U6', curr: () => 'tau4', max: () => 1, desc: 'g(x) 公式中的 log₁₀ 变成 log₂。', price: () => M(54), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U7', title: 'NT4-U7', curr: () => 'tau4', max: () => 1, desc: '九头蛇能量加成后2种重置的值获取 ×log₁₀(九头蛇能量+1)。', price: () => M('1e3'), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U8', title: 'NT4-U8', curr: () => 'tau4', max: () => 1, desc: '九头蛇能量获取 ×10。需要 1e10 τ₄（不消耗）。', price: () => M('2e3'), unlocked: (s) => s.unlock.nt4 }
 ]
 registerMany(DEFS)
 
 // ---- 增长链 ----
 export function nt4Rates(s) {
   const a = madd(MONE, M(s.up['NT4-B1'] || 0))
-  const aPow = madd(MONE, M((s.up['NT4-B2'] || 0) / 20))
+  const aPow = madd(MONE, M((s.up['NT4-B2'] || 0) / 10))
   const aEff = mpow(a, aPow)
   const b = bVal(s)
   const c = cVal(s)

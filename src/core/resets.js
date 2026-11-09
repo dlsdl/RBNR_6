@@ -49,7 +49,8 @@ export function previewExpBase(s) {
   if (x.lt(EXP_REQ_ME)) return ZERO
   const lg = log(x, 2) // log2(x)
   let p = 0.5, c = 32
-  if ((s.up['U3-14'] || 0) > 0) { p = 0.75; c = 1 }
+  if ((s.dil.ms['M-LD-6'] || 0) > 0) { p = 1; c = 1 }
+  else if ((s.up['U3-14'] || 0) > 0) { p = 0.75; c = 1 }
   else if ((s.up['U3-10'] || 0) > 0) { p = 0.6; c = 16 }
   return floor(lg.pow(p).div(c))
 }
@@ -59,7 +60,7 @@ export function expMult(s) {
   let m = ONE
   if (s.board && s.board.ms['M-CB-4']) m = m.mul(10)
   if (s.dil && !s.dil.active && s.dil.record && s.dil.record.gt(1)) {
-    m = m.mul(s.dil.record.pow(0.75))
+    m = m.mul(s.dil.record.pow(0.5))
   }
   for (const fn of expGainMods) {
     const v = d(fn(s))

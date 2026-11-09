@@ -20,6 +20,7 @@ export const CURRENCIES = {
   ne: { name: '非递归能量', get: (s) => s.ne.energy, set: (s, v) => { s.ne.energy = v } },
   pe: { name: '证明论能量', get: (s) => s.pe.energy, set: (s, v) => { s.pe.energy = v } },
   ded: { name: '推演能量', get: (s) => s.nt5.ded, set: (s, v) => { s.nt5.ded = v } },
+  insp: { name: '灵感能量', get: (s) => s.garden.insp, set: (s, v) => { s.garden.insp = v } },
   hd: { name: '九头蛇的头', get: (s) => s.he.heads, set: (s, v) => { s.he.heads = v } },
   sol: { name: '九头蛇溶液', get: (s) => s.he.dil.solution, set: (s, v) => { s.he.dil.solution = v } },
   th: { name: '非递归理论', get: (s) => s.ne.theo, set: (s, v) => { s.ne.theo = v } },
@@ -128,7 +129,7 @@ export function buy(id, mode = 'one') {
   if (n <= 0) return
   const cost = sumPrice(def, s, bought, n)
   if (moneyOf(s, key).lt(cost)) return
-  spend(s, key, cost)
+  if (mode === 'one') spend(s, key, cost)
   s.up[id] = bought + n
   if (def.onBuy) def.onBuy(s, n)
 }
