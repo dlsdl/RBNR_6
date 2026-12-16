@@ -181,6 +181,7 @@ addTab({
         + `底数：<b>${baseOf(s)}</b>（决定序数到达基本列第几项时进位）<br/>`
         + `prss 表示：<b>${ordinalText(s)}</b><br/>`
         + `记号极限：ε<sub>0</sub>（<b>${fmtM(NOTATION_LIMIT)}</b>序数值，prss 为 (0,1,2,3,4,…)）<br/>`
+        + (s.gb.count >= 2 ? '<b>第2次果报后：U4 类升级除 U4-2 外全部失效（已清零且不可购买）。</b><br/>' : '')
       update(s)
     }
   }

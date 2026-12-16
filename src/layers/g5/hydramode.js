@@ -1,7 +1,7 @@
 // hydramode.js —— 第5层 · Hydra模式（果报1次后解锁）
 // 特殊九头蛇重置：序数值达到 4↑↑↑4 时重置第4层并获得充能九头蛇能量；
 // p1/p2/p3/pω 系列合成与能量生产，以 ω / ω2 / ω3 / ω² 级运算加成序数获取。
-import { M, MetaNum, MZERO, MONE, madd, mmul, mpow, mlog10, mToNum, fmtM } from '../../core/metanum.js'
+import { M, MetaNum, MZERO, MONE, madd, mmul, mpow, fmtM } from '../../core/metanum.js'
 import { addProducer, getState } from '../../core/engine.js'
 import { addOrdMult, baseOf, HYDRA_MODE_REQ, BO_LIMIT } from '../../core/ordinal.js'
 import { addTab } from '../../ui/tabs.js'
@@ -21,18 +21,52 @@ export function canHydraModeReset(s) {
   return s.gb.count >= 1 && !s.he.dil.active && s.ord.value.gte(HYDRA_MODE_REQ)
 }
 
-// 充能九头蛇能量获取：首次 1；之后按序数值的超运算等级近似放大；到达 BO 后使用策划案公式
+// HYDRA 基线的超运算等级（有限层 r0 顶项下标：E=1、F=2、G=3…；序数结构按 3 计）
+const HYDRA_LEVEL = (() => {
+  const a = M(HYDRA_MODE_REQ).array
+  if (a.length > 1) return 3
+  const r0 = a[0] || [0]
+  for (let i = r0.length - 1; i >= 1; i--) if ((r0[i] || 0) > 0) return i
+  return 3
+})()
+
+// 超运算等级 → 增益倍率（策划案：等级每有 1 倍率 +1，上限 ×1000；每有 ω 倍率 ×1000，上限 ×1E9）。
+// 直接读 MetaNum 自身的结构（行系数 / r0 顶项），全程不经过 double 转换 ——
+// 旧实现 mToNum(mlog10(v)) 对序数结构必然 Infinity，Infinity-Infinity=NaN 会砖存档。
+function hyperLevelGain(v) {
+  const x = M(v)
+  if (x.isNaN()) return 1
+  const a = x.array
+  if (a.length > 1) {
+    // 序数结构（ψ 污染后的常态）：顶行 [c | n + ω·k (+…)] 的级别即超运算等级
+    const co = (a[a.length - 1] || []).slice(1)
+    if ((co[2] || 0) > 0) return 1e9              // 等级已含 ω²：中段封顶（v ≥ BO 走 i100 分支）
+    const n = Math.min(999, Math.max(0, co[0] || 0)) // 每有 1：倍率 +1
+    const k = Math.min(3, Math.max(0, co[1] || 0))  // 每有 ω：倍率 ×1000
+    return Math.max(1, Math.min(1e9, (1 + n) * Math.pow(1000, k)))
+  }
+  // 有限层（重生长早期）：r0 顶项下标相对 HYDRA 基线取差
+  const r0 = a[0] || [0]
+  let idx = 0
+  for (let i = r0.length - 1; i >= 1; i--) { if ((r0[i] || 0) > 0) { idx = i; break } }
+  return Math.max(1, Math.min(1000, 1 + Math.max(0, idx - HYDRA_LEVEL)))
+}
+
+// 充能九头蛇能量获取：首次 1；之后按序数值的超运算等级放大；到达 BO 后使用策划案公式
 export function hydraModeGain(s) {
   if (s.he.modeResets === 0) return MONE
   const v = s.ord.value
   if (v.gte(BO_LIMIT)) {
+    // 策划案：1E8×10^i100(序数值+4, 4)。i100 对 ψ 污染（含 ω·k 行）的序数会返回
+    // null/NaN —— 钳回 4（增益 1E12），杜绝 NaN 能量砖存档
     let inv = M(4)
-    try { inv = M(MetaNum.i100(madd(v, 4), 4)) } catch { inv = M(4) }
+    try {
+      const r = MetaNum.i100(madd(v, 4), 4)
+      if (r != null && !M(r).isNaN()) inv = M(r)
+    } catch { inv = M(4) }
     return mmul(M('1e8'), mpow(M(10), inv))
   }
-  const hiLog = Math.log10(Math.max(1, mToNum(mlog10(v)) + 1))
-  const baseLog = Math.log10(Math.max(1, mToNum(mlog10(HYDRA_MODE_REQ)) + 1))
-  return M(Math.max(1, Math.min(1000, 1 + Math.floor(hiLog - baseLog))))
+  return M(hyperLevelGain(v))
 }
 
 export function doHydraModeReset(s) {
@@ -115,6 +149,7 @@ function psiMult(s) {
   if (s.hm.ew.gt(0)) {
     try { v = mmul(v, M(s.ord.value).aperionate(madd(s.hm.ew, 1))) } catch { /* ignore */ }
   }
+  if (v.isNaN()) v = MONE // 双保险：NaN 乘数会顺着 ordGain 毒化序数值
   _psiCache = { at: now, key, value: v }
   return v
 }

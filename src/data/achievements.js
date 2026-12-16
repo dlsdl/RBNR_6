@@ -1,6 +1,8 @@
-// achievements.js —— 第 -1 层 · 成就：多元并呈（40 正常 + 8 隐藏）
+// achievements.js —— 第 -1 层 · 成就：多元并呈（80 正常 + 8 隐藏）
 import { d, slog, gte } from '../core/bignum.js'
+import { M } from '../core/metanum.js'
 import { owned } from '../core/registry.js'
+import { baseOf, ordV } from '../core/ordinal.js'
 
 const QOL_ROWS_1_4 = [
   'Uqol11', 'Uqol12', 'Uqol13', 'Uqol14', 'Uqol15',
@@ -55,6 +57,49 @@ export const ACH_DATA = [
   { id: 37, title: '1/x', desc: '解锁奇点生成器', check: (s) => s.unlock.singularity },
   { id: 38, title: '10^^4', desc: '获得 ee1.000e10 数值', check: (s) => gte(slog(s.res.total.number), 4) },
   { id: 39, title: '10^^100', desc: '获得 1.000F100 数值', check: (s) => gte(slog(s.res.total.number), 100) },
+  // ---- 第 4~5 层（果报前）----
+  { id: 40, title: '虚假之天', desc: '购买 3 个升级天', check: (s) => daysCount(s) >= 3 },
+  { id: 41, title: '六天创世', desc: '购买 6 个升级天', check: (s) => daysCount(s) >= 6 },
+  { id: 42, title: '九天神洛', desc: '购买 9 个升级天', check: (s) => daysCount(s) >= 9 },
+  { id: 43, title: '超越real.无限', desc: '打破无限，开始每秒获得序数', check: (s) => !!s.ord.broken },
+  { id: 44, title: '加速', desc: '序数到达 ω^4', check: (s) => s.ord.value.gte(ordV.omegaPow(baseOf(s), 4)) },
+  { id: 45, title: '第一次相遇', desc: '解锁数论研究3', check: (s) => !!s.unlock.nt3 },
+  { id: 46, title: '降低底数', desc: '底数减少至 8', check: (s) => baseOf(s) <= 8 },
+  { id: 47, title: 'LAO', desc: '序数到达 ω^ω', check: (s) => s.ord.value.gte(ordV.omegaOmega(baseOf(s))) },
+  { id: 48, title: '十', desc: '获得 10 九头蛇能量', check: (s) => s.he.total.gte(M(10)) },
+  { id: 49, title: '新的转生层级', desc: '进行一次转生', check: (s) => s.he.trans.gt(0) },
+  { id: 50, title: '四大皆空', desc: '进行一次飞升', check: (s) => s.he.asc.gt(0) },
+  { id: 51, title: '越过高墙', desc: '底数减少至 4', check: (s) => baseOf(s) <= 4 },
+  { id: 52, title: '赫拉克勒斯之战', desc: '击败第 1 个九头蛇', check: (s) => s.he.hydra >= 2 },
+  { id: 53, title: 'Optimal_hydra(4)', desc: '击败第 4 个九头蛇', check: (s) => s.he.hydra >= 5 },
+  { id: 54, title: '膨胀的反面', desc: '进入稀释', check: (s) => !!s.he.dil.active || (s.he.dil.enteredAt || 0) > 0 },
+  { id: 55, title: '溶液升级的抉择', desc: '获得 10000 九头蛇溶液', check: (s) => s.he.dil.solution.gte(M(10000)) },
+  // ---- 第 6 层 · 非递归 ----
+  { id: 56, title: '折叠纪元', desc: '进行 1 次非递归重置', check: (s) => s.ne.resets >= 1 },
+  { id: 57, title: '天堑的一公里', desc: '进行 10 次非递归重置', check: (s) => s.ne.resets >= 10 },
+  { id: 58, title: '新的升级', desc: '购买前 4 个非递归升级', check: (s) => ['U6-1', 'U6-2', 'U6-3', 'U6-4'].every((id) => has(s, id)) },
+  { id: 59, title: '多行研究', desc: '购买 NRT8-1', check: (s) => !!s.ne.tree['NRT8-1'] },
+  { id: 60, title: '第二次挑战纪元', desc: '完成 1 次非递归挑战 1', check: (s) => (s.ne.ch[0] || 0) >= 1 },
+  { id: 61, title: '大清算', desc: '完成 1 次非递归挑战 6', check: (s) => (s.ne.ch[5] || 0) >= 1 },
+  { id: 62, title: '显然易证', desc: '进行 1 次证明论重置', check: (s) => (s.stats.reset.proof || 0) >= 1 },
+  { id: 63, title: '征服一阶算术', desc: '证明 prss 的良序性', check: (s) => !!s.nt5 && s.nt5.lem.every(Boolean) },
+  // ---- 第 7 层 · 证明论 / 果报 ----
+  { id: 64, title: '横压一世', desc: '进行第一次果报', check: (s) => s.gb.count >= 1 },
+  { id: 65, title: '反物质维度？', desc: '购买第二 BMS 维度', check: (s) => (s.bms.dims[1] || 0) >= 1 },
+  { id: 66, title: '火箭速度', desc: '第一次果报后进行一次九头蛇重置', check: (s) => s.gb.count >= 1 && s.he.total.gt(0) },
+  { id: 67, title: '光的速度', desc: '第一次果报后进行一次非递归重置', check: (s) => s.gb.count >= 1 && s.ne.resets >= 1 },
+  { id: 68, title: '解析的旅程', desc: '进行 4 次证明论重置', check: (s) => (s.stats.reset.proof || 0) >= 4 },
+  { id: 69, title: '大数花园？', desc: '开始获得想法', check: (s) => s.garden.totalIdeas.gt(0) },
+  { id: 70, title: '我知道了！', desc: '获得灵感', check: (s) => s.garden.insp.gt(0) },
+  { id: 71, title: '花园升级', desc: '花园等级到达 6', check: (s) => s.garden.level >= 6 },
+  { id: 72, title: '降临', desc: '获得 1 神谕比特', check: (s) => s.oracle.level >= 1 },
+  { id: 73, title: '天命', desc: '获得 10 神谕比特', check: (s) => s.oracle.level >= 10 },
+  { id: 74, title: '再次进军九头蛇', desc: '获得充能九头蛇能量', check: (s) => (s.he.modeResets || 0) >= 1 },
+  { id: 75, title: '欢迎打扰', desc: '合成 1 个 pω(ω)', check: (s) => (s.hm.pw || 0) >= 1 },
+  { id: 76, title: '果糕OCF', desc: '开启 UNOCF 推演', check: (s) => !!s.unocf.started },
+  { id: 77, title: '果糕大基数', desc: 'UNOCF 推演 2^64 次', check: (s) => s.unocf.count.gte(M('18446744073709551616')) },
+  { id: 78, title: '跳出轮回', desc: '购买 1 次 NT5-B5', check: (s) => has(s, 'NT5-B5') },
+  { id: 79, title: '征服二阶算术', desc: '证明 BMS 的良序性', check: (s) => !!s.nt5 && s.nt5.bmsLem.every(Boolean) },
   // ---- 隐藏成就 ----
   { id: -1, title: '大数理论', desc: '在解锁之前，翻到数论研究 9', hidden: true, check: (s) => !s.unlock.nt1 && !!s.stats.ntPeek9 },
   { id: -2, title: 'Literal', desc: '按字面意思操作', hidden: true, check: () => false }, // TODO 第二阶段
@@ -78,4 +123,10 @@ function gapLast(s) {
   const a = s.stats.expAt
   if (a.length < 2) return 0
   return a[a.length - 1] - a[a.length - 2]
+}
+
+function daysCount(s) {
+  const d_ = s.ord && s.ord.days
+  if (!d_) return 0
+  return Object.keys(d_).filter((k) => d_[k]).length
 }

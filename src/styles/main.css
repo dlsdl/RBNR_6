@@ -27,7 +27,7 @@
   --purple: #b18cff;
   --red: #ff7a7a;
   --green: #7ad682;
-  --radius: 6px;
+
   font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
 }
 
@@ -244,7 +244,7 @@ html, body {
 .tf-card {
   background: var(--bg2);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+
   padding: 8px 12px;
   display: flex;
   flex-direction: column;
@@ -263,7 +263,7 @@ html, body {
 .help-page {
   background: var(--bg2);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+
   padding: 12px 16px;
 }
 .help-page h3 { margin: 0 0 8px; color: var(--cyan); }
@@ -290,7 +290,7 @@ html, body {
   background: var(--bg3);
   border: 1px solid var(--line);
   color: var(--dim);
-  border-radius: var(--radius);
+
   padding: 4px 12px;
   cursor: not-allowed;
   display: flex; flex-direction: column; align-items: flex-end;
@@ -329,7 +329,7 @@ html, body {
 .buy-card {
   background: var(--bg2);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
@@ -348,7 +348,7 @@ html, body {
   background: var(--bg3);
   border: 1px solid var(--line);
   color: var(--text);
-  border-radius: 4px;
+
   padding: 5px 8px;
   cursor: pointer;
   font-size: 16px;
@@ -359,7 +359,7 @@ html, body {
   border: 1px solid var(--purple);
   background: none;
   color: var(--purple);
-  border-radius: 4px;
+
   cursor: pointer;
   font-size: 16px;
   padding: 0 8px;
@@ -370,7 +370,7 @@ html, body {
   background: var(--bg3);
   border: 1px solid var(--line);
   color: var(--text);
-  border-radius: 4px;
+
   padding: 6px 14px;
   cursor: pointer;
   margin: 4px 6px 4px 0;
@@ -388,7 +388,7 @@ html, body {
 .ach-card {
   background: var(--bg2);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+
   padding: 6px 8px;
   opacity: 0.45;
 }
@@ -410,7 +410,7 @@ html, body {
   font-size: 16px;
   background: var(--bg3);
   border: 2px dashed var(--line);
-  border-radius: var(--radius);
+
   color: var(--gold);
   cursor: pointer;
 }
@@ -424,7 +424,7 @@ html, body {
 .apple-cards { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .apple-card {
   width: 48px; height: 48px;
-  border-radius: 50%;
+
   border: 1px solid var(--red);
   background: radial-gradient(circle at 35% 30%, #ff8a8a, #b83232);
   color: #fff;
@@ -438,7 +438,7 @@ html, body {
 .apple-chip {
   background: var(--bg3);
   border: 1px solid var(--line);
-  border-radius: 4px;
+
   padding: 2px 8px;
   font-size: 16px;
 }
@@ -461,7 +461,7 @@ html, body {
   background: var(--bg2);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 4px;
+
   font-family: monospace;
   font-size: 16px;
 }
@@ -481,7 +481,7 @@ html, body {
   border: 1px solid var(--gold);
   color: var(--gold);
   padding: 8px 14px;
-  border-radius: var(--radius);
+
   max-width: 340px;
   animation: newsfade 0.4s ease;
 }
@@ -500,7 +500,7 @@ html, body {
   background: var(--bg2);
   border: 1px solid var(--purple);
   color: var(--purple);
-  border-radius: var(--radius);
+
   padding: 8px 16px;
   cursor: pointer;
   font-size: 16px;
@@ -515,7 +515,7 @@ html, body {
 }
 .choice-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .ch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.ch-card { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+.ch-card { background: var(--bg2); border: 1px solid var(--line);padding: 10px; }
 .ch-card.active { border-color: var(--red); }
 .ch-card.done { border-color: var(--green); }
 .ch-record { font-size: 16px; color: var(--dim); margin: 4px 0; }
@@ -530,12 +530,12 @@ html, body {
   padding: 14px 10px;
   background: var(--bg2);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+
 }
 .hydra-level { display: flex; align-items: center; gap: 30px; }
 .hydra-node {
   width: 42px; height: 42px;
-  border-radius: 50%;
+
   border: 2px solid var(--c-l5);
   color: var(--c-l5);
   background: #2a1010;
@@ -661,7 +661,7 @@ html, body {
   content: '';
   position: absolute;
   inset: -14%;
-  border-radius: 50%;
+
   background: radial-gradient(circle, rgba(255, 30, 30, .55) 0%, rgba(255, 30, 30, .18) 48%, transparent 72%);
   filter: blur(6px);
 }
@@ -669,7 +669,7 @@ html, body {
   content: '';
   position: absolute;
   inset: 4%;
-  border-radius: 50%;
+
   box-shadow: 0 0 44px rgba(255, 30, 30, .55), inset 0 0 34px rgba(255, 30, 30, .3);
 }
 .guobao-face {
@@ -678,7 +678,7 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 50%;
+
   filter: drop-shadow(0 0 18px rgba(255, 40, 40, .85));
   animation: guobaoPulse 10s ease-in-out infinite;
 }

@@ -46,7 +46,15 @@ function spend(s, key, amount) {
   c.set(s, msub(c.get(s), amount))
 }
 
-export function isUnlocked(def, s) { return def.unlocked ? !!def.unlocked(s) : true }
+// 第2次果报后：U4 类升级除 U4-2 外全部失效（已清零且锁定购买）
+export function isLocked(s, id) {
+  return !!(s.gb && s.gb.count >= 2 && /^U4-/.test(id) && id !== 'U4-2')
+}
+
+export function isUnlocked(def, s) {
+  if (isLocked(s, def.id)) return false
+  return def.unlocked ? !!def.unlocked(s) : true
+}
 
 // geo.base / geo.rate 均可为常量或函数
 function geoBase(def, s) {

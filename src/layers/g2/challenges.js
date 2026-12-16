@@ -39,11 +39,13 @@ export const CHALLENGES = [
 // 挑战1：加法运算指数加成（受膨胀升层 u1-5/u1-6 影响）
 export function ch1ExpBonus(s, rec = s.ch.record[0]) {
   if (!rec.gt(1)) return 0
-  const b = log10(nmax(floor(rec.sub(1000)), 10)).mul(0.001)
+  let b = log10(nmax(floor(rec.sub(1000)), 10)).mul(0.001)
   if (!b.gt(0)) return 0
-  // 基础上限 0.25；膨胀升层 u1-5 / u1-6 将上限延后至 0.325 / 0.4
-  const cap = s.dil.asc['u1-6'] ? 0.4 : (s.dil.asc['u1-5'] ? 0.325 : 0.25)
-  return Math.min(b.toNumber(), cap)
+  if (!s.dil.asc['u1-6']) {
+    if (s.dil.asc['u1-5'] && b.gt(1)) b = d(1).add(b.pow(0.01)) // 硬上限改软上限
+    else b = d(1).min(b)                                         // 硬上限 1
+  } // u1-6：软上限延后至 1
+  return b.min(10).toNumber()
 }
 // 挑战2：数值乘数
 export function ch2NumberMult(s, rec = s.ch.record[1], y = d(s.res.ae)) {
@@ -80,11 +82,14 @@ addContributor((der, s) => {
     der.comp.numMultExtra = der.comp.numMultExtra.div('1e6')
     der.comp.aeMult = der.comp.aeMult.div('1e6')
   }
-  // 挑战3：数值生产速度除以当前数值
-  if (inCh === 2 && d(s.res.number).gt(1)) {
-    der.comp.numMultExtra = der.comp.numMultExtra.div(d(s.res.number))
-  }
 }, 46)
+
+// 挑战3：数值生产速度除以当前数值（在最终产量上结算）
+addContributor((der, s) => {
+  if (s.ch.active === 2 && d(s.res.number).gt(1)) {
+    der.gain.number = der.gain.number.div(d(s.res.number))
+  }
+}, 100)
 
 // 挑战纪录
 addPostTick((s) => {

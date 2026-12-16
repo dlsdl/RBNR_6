@@ -19,7 +19,7 @@ const DEFS = [
   { id: 'NT1-B6', title: 'NT1-B6', desc: 'x₂ 指数 +0.1（最多 20 个）。', curr: () => 'me', cost: (s, b) => d('1e20').mul(d('1e5').pow(b)), geo: { base: '1e20', rate: 1e5 }, max: () => 20, unlocked: (s) => s.unlock.nt1 },
   { id: 'NT1-B7', title: 'NT1-B7', desc: 'y₁ 指数 +0.1（最多 10 个）。', curr: () => 'me', cost: (s, b) => d('1e24').mul(d('1e6').pow(b)), geo: { base: '1e24', rate: 1e6 }, max: () => 10, unlocked: (s) => s.unlock.nt1 },
   { id: 'NT1-B8', title: 'NT1-B8', desc: '前 5 个 B 系列升级的效果 +100%（乘算）。', curr: () => 'me', cost: (s, b) => d('1e30').mul(d('1e10').pow(b)), geo: { base: '1e30', rate: 1e10 }, max: () => 1e100, unlocked: (s) => s.unlock.nt1 },
-  { id: 'NT1-U1', title: 'NT1-U1', desc: 'u₁ = 乘法能量 + 1，计入 x 增长率。', curr: () => 'me', cost: () => d('1e18'), max: () => 1, unlocked: (s) => s.unlock.nt1 },
+  { id: 'NT1-U1', title: 'NT1-U1', desc: 'u₁ = sqrt(乘法能量+1)，计入 x 增长率。', curr: () => 'me', cost: () => d('1e18'), max: () => 1, unlocked: (s) => s.unlock.nt1 },
   { id: 'NT1-U2', title: 'NT1-U2', desc: 'x₂ 指数 +1。', curr: () => 'me', cost: () => d('1e22'), max: () => 1, unlocked: (s) => s.unlock.nt1 },
   { id: 'NT1-U3', title: 'NT1-U3', desc: 'y₁ 指数 +1。', curr: () => 'me', cost: () => d('1e26'), max: () => 1, unlocked: (s) => s.unlock.nt1 },
   { id: 'NT1-U4', title: 'NT1-U4', desc: 'z₁ 指数 +1。', curr: () => 'me', cost: () => d('1e28'), max: () => 1, unlocked: (s) => s.unlock.nt1 }
@@ -40,7 +40,7 @@ export function nt1Rates(s) {
   const y1 = d(owned(s, 'NT1-B3')).pow(1 + 0.1 * owned(s, 'NT1-B7') + 1 * owned(s, 'NT1-U3')).mul(b8)
   const z1 = d(owned(s, 'NT1-B4')).pow(1 + 1 * owned(s, 'NT1-U4')).mul(b8)
   const ts1 = d(owned(s, 'NT1-B5')).mul(b8)
-  let u1 = owned(s, 'NT1-U1') > 0 ? d(s.res.me).add(1).floor() : ONE
+  let u1 = owned(s, 'NT1-U1') > 0 ? d(s.res.me).add(1).root(2).floor() : ONE
   // u2-9 升层：x 获取速度中的 u1 变成 1.1 次方
   if (s.dil.active && s.dil.asc['u2-9']) u1 = u1.pow(1.1)
   let rx = x1.mul(x2).mul(u1).mul(v.y).mul(v.z).mul(v.ts)

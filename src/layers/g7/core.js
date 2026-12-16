@@ -37,6 +37,7 @@ export function canProofReset(s) {
 
 export function doProofReset(s) {
   if (!canProofReset(s)) return
+  s.stats.reset.proof = (s.stats.reset.proof || 0) + 1
   const gain = mmul(proofPreview(s), madd(MONE, oracleBonus(s, 2))) // 时之命：证明论能量乘数
   s.pe.energy = madd(s.pe.energy, gain)
   s.pe.total = madd(s.pe.total || MZERO, gain)

@@ -159,6 +159,8 @@ export function defaultState() {
       p1: [0, 0, 0, 0, 0], p2: [0, 0, 0, 0, 0], p3: [0, 0, 0, 0, 0], pw: 0,
       e1: MZERO, e2: MZERO, e3: MZERO, ew: MZERO
     },
+    // ---- 果报2次后内容 ----
+    iblp: { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO }, // 级别 / 阶层 / 三重阶层 / 四重阶层
     unocf: {
       started: false,
       count: MZERO,
@@ -178,7 +180,7 @@ export function defaultState() {
       cells: Array(49).fill(0)
     },
     stats: {
-      reset: { add: 0, mult: 0, exp: 0 },
+      reset: { add: 0, mult: 0, exp: 0, proof: 0 },
       expAt: [],
       expCycleStart: Date.now() / 1000, // 本次指数重置周期起点（U3-4 的 t）
       buyCountInCh3: 0,

@@ -288,14 +288,17 @@ export function doGuobao(s) {
   if (s.gb.count === 1) {
     emit(EVT.TOAST, { text: '第1次果报：九头蛇能量转化为充能九头蛇能量。BMS、Hydra模式、UNOCF、花园、神谕已开启。', cls: 'ms' })
   } else {
-    emit(EVT.TOAST, { text: '第2次果报：充能九头蛇能量转化为压缩九头蛇能量，非递归能量化为压缩形态。', cls: 'ms' })
+    emit(EVT.TOAST, { text: '第2次果报：充能九头蛇能量转化为压缩九头蛇能量，非递归能量化为压缩形态。iblp 已开启，U4 类升级除 U4-2 外全部失效。', cls: 'ms' })
   }
 }
 
 // 第4~7层重置（果报用；重置包括加粗的升级和数论研究3~5，保留循环与生活质量水晶）
 export function resetLayers4to7(s) {
   for (const id of Object.keys(s.up)) {
-    if (/^(U[4-7]-|U5H-|NRT|NRC)/.test(id)) s.up[id] = 0
+    if (!/^(U[4-7]-|U5H-|NRT|NRC)/.test(id)) continue
+    // 第2次果报起：U4-2（底数）是唯一保留生效的 U4 类升级
+    if (id === 'U4-2' && s.gb.count >= 2) continue
+    s.up[id] = 0
   }
   s.ord.value = MZERO
   s.ord.days = Object.create(null)
@@ -320,6 +323,7 @@ export function resetLayers4to7(s) {
   // 第4~7层果报后系统回到初始态（仅循环保留）
   s.bms = { energy: MZERO, dims: [0, 0, 0, 0], made: [MZERO, MZERO, MZERO, MZERO], prog: [0, 0, 0, 0] }
   s.hm = { p1: [0, 0, 0, 0, 0], p2: [0, 0, 0, 0, 0], p3: [0, 0, 0, 0, 0], pw: 0, e1: MZERO, e2: MZERO, e3: MZERO, ew: MZERO }
+  s.iblp = { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO }
   s.unocf = { started: false, count: MZERO, cof: [MZERO, MZERO, MZERO, MZERO] }
   // 第7层内容同样随果报重置
   s.garden = {
