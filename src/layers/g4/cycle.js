@@ -9,7 +9,8 @@ import { ordinalCNF, baseOf, ordGain } from '../../core/ordinal.js'
 import { tableOrdText } from './bms.js'
 import {
   REQUIRE, DAY_LIST, DAY_DESC, DAY_KEEP, grantMax,
-  canGuobao, doGuobao, playGuobaoAnimation, startSingularity, breakInfinity, setRenameHandler, singularityRate
+  canGuobao, doGuobao, playGuobaoAnimation, startSingularity, breakInfinity, setRenameHandler, singularityRate,
+  canSecondSingularity, startSecondSingularity
 } from './core.js'
 
 let renamed = false
@@ -45,7 +46,11 @@ function cycleMount(root) {
   const startBox = el('div', '')
   startBox.innerHTML = `<div class="tab-hint">启动奇点生成器后每秒生产 2^(循环次数) 奇点能量，使数值/加法能量/乘法能量/指数能量获取 ^tetr(10, 奇点能量)。</div>`
   const startBtn = el('button', 'special-btn', '启动奇点生成器')
-  startBtn.addEventListener('click', () => startSingularity(getS()))
+  startBtn.addEventListener('click', () => {
+    const s = getS()
+    if (s.ord.broken) startSecondSingularity(s)
+    else startSingularity(s)
+  })
   startBox.appendChild(startBtn)
   root.appendChild(startBox)
 
@@ -117,10 +122,21 @@ function cycleMount(root) {
           : (s.gb.count === 1 ? '果报：需证明 BMS 良序性并到达极限 4{ω^ω}4'
             : '果报：后续内容仍在开发中')))
     // 奇点
-    startBtn.disabled = s.ord.broken
-    startBtn.textContent = s.ord.broken ? '启动奇点生成器(价格：ω2奇点能量)' : '启动奇点生成器(价格：1.000F4数值)'
-    singLine.innerHTML = `奇点能量：${s.ord.singOmega ? '<b>ω</b>' : fmtM(M(s.ord.singEnergy))} ｜ `
-      + `状态：${s.ord.broken ? '已停止<br/>——在跨越有限与无限的界限之后，奇点生成器停止了。下一次启动会是什么时候？' : (s.ord.sing ? `运行中（+${fmtM(M(singularityRate(s)))}/秒）` : '未启动')}`
+    if (s.ord.broken) {
+      const secondDone = (s.ord.singRestarts || 0) >= 1
+      startBtn.disabled = secondDone || !canSecondSingularity(s)
+      startBtn.textContent = secondDone ? '奇点生成器（第二次启动已完成）' : '第二次启动奇点生成器（价格：ω2奇点能量）'
+    } else {
+      startBtn.disabled = d(s.res.number).lt(REQUIRE)
+      startBtn.textContent = '启动奇点生成器(价格：1.000F4数值)'
+    }
+    const singStatus = s.ord.broken
+      ? '已停止<br/>——在跨越有限与无限的界限之后，奇点生成器停止了。下一次启动会是什么时候？在一切的毁灭尽头，将迎来更灿烂的新生。序数的世界欢迎你的到来。'
+        + ((s.ord.singRestarts || 0) >= 1
+          ? '<br/><b>已第二次启动奇点生成器，大基数宇宙已展开（第8层 · 基数）。</b>'
+          : (canSecondSingularity(s) ? '<br/><b>条件已满足：可以第二次启动奇点生成器，解锁基数层。</b>' : '<br/>第二次启动条件：完成第2次果报。'))
+      : (s.ord.sing ? `运行中（+${fmtM(M(singularityRate(s)))}/秒）` : '未启动')
+    singLine.innerHTML = `奇点能量：${s.ord.singOmega ? '<b>ω</b>' : fmtM(M(s.ord.singEnergy))} ｜ 状态：${singStatus}`
     // 序数（ε₀ 之前为康托尔标准型；之后按策划案打表的“普通序数表示”）
     ordLine.innerHTML = `你有<b>${tableOrdText(s.ord.value) || ordinalCNF(s)}</b>序数 <br/>`
       + `序数值：<b>${fmtM(s.ord.value)}</b> <br/>`

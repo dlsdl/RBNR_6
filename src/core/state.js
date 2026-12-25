@@ -64,6 +64,8 @@ export function defaultState() {
       dilation: false,
       singularity: false,
       garden: false,
+      cardinal: false,   // 第8层 · 基数（第二次启动奇点生成器后解锁）
+      refine: false,     // 第5层 · 精炼（到达 Laver 阶层的充能阶层1后解锁）
       firstExpTrophy: false,
       softcapOnce: false
     },
@@ -140,7 +142,7 @@ export function defaultState() {
     },
     nt3: { x: M(11), x31: MONE, x32: MONE, x33: MONE, t31: MONE, t32: MONE, t33: MONE },
     nt4: { x: MZERO, a: MZERO, b: MONE, c: MONE },
-    nt5: { ded: MZERO, page: 1, lem: [false, false, false, false, false], bmsLem: [false, false, false, false, false], b1: 0, b2: 0, b3: 0, b4: 0, u: Object.create(null) },
+    nt5: { ded: MZERO, page: 1, lem: [false, false, false, false, false], bmsLem: [false, false, false, false, false], iblpLem: [false, false, false, false, false], b1: 0, b2: 0, b3: 0, b4: 0, u: Object.create(null) },
     gb: { count: 0, unlocked: false },
     tf: {
       count: 0,                 // 当前时间碎片数量
@@ -160,11 +162,25 @@ export function defaultState() {
       e1: MZERO, e2: MZERO, e3: MZERO, ew: MZERO
     },
     // ---- 果报2次后内容 ----
-    iblp: { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO }, // 级别 / 阶层 / 三重阶层 / 四重阶层
+    iblp: { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO, chargeLevel: MZERO, chargeTier: MZERO }, // Laver阶层：级别/阶层/三重/四重 + 充能级别/充能阶层
+    refine: {
+      level: 0,            // 精炼等级 0~10
+      fragments: ZERO,     // 精炼碎片
+      draws: 0,            // 已抽取次数（决定下次抽取价格）
+      els: Array.from({ length: 6 }, () => [0, 0, 0, 0, 0, 0]) // 6 元素 × 6 稀有度计数
+    },
     unocf: {
       started: false,
       count: MZERO,
       cof: [MZERO, MZERO, MZERO, MZERO]
+    },
+    // ---- 非递归BMS（果报2次后，解锁神谕并到达神谕等级10后解锁）----
+    nbm: {
+      prog: MZERO,       // 非递归BMS推演进度
+      dims: [0, 0, 0, 0],// 4 个维度的升级购买次数
+      amt: [MONE, MONE, MONE, MONE], // 4 个维度当前数量（初始各 1，初始推演进度 1/秒）
+      up: Object.create(null), // U6N-1 ~ U6N-8 购买标记
+      slogT: 0            // U6N-8 序数值 slog 结算计时
     },
     garden: {
       ideas: MZERO, entropy: MZERO, insp: MZERO,
@@ -178,6 +194,34 @@ export function defaultState() {
     oracle: {
       level: 0, prog: 0, bits: 0, wish: 0, resets: 0, spent: 0,
       cells: Array(49).fill(0)
+    },
+    // ---- 第8层 · 基数（大基数宇宙）----
+    card: {
+      level: 0,                 // 基数等级 0~199（20 级大基数阶梯 × 10 阶）
+      energy: ZERO,             // 基数能量（Decimal）
+      used: Object.create(null),// 溶液服用次数（红/橙/蓝/绿，每项上限 50）
+      inv: [{ id: 'linkedCrystal', count: 100 }, ...Array(49).fill(null)], // 背包 50 格
+      equip: Array(12).fill(null), // 装备栏 12 格
+      craft: { id: '', remain: 0, total: 0 }, // 合成队列（同时一项）
+      explore: {
+        mapId: '', remain: 0, total: 0, mag: 0,
+        used: Object.create(null), // 各图今日已探索次数
+        last: null                 // 上次探索收获（显示用）
+      },
+      map: {
+        progress: 0,             // 已通关的最高守卫编号
+        guardUsed: 0,            // 今日守卫挑战次数
+        lordUsed: Object.create(null),   // 今日领主挑战次数（按地图）
+        lord: Object.create(null),       // 已成为领主的地图
+        lordGot: Object.create(null),    // 领主首杀奖励已领取
+        gatherUsed: Object.create(null)  // 今日已开采小时数（按地图）
+      },
+      shop: {
+        purchases: Object.create(null),  // 今日已购买数量（按商品 id）
+        discount: Object.create(null)    // 各图今日折扣
+      },
+      day: '',                  // 每日重置日期
+      stats: { explores: 0, battlesWon: 0, crafted: 0 }
     },
     stats: {
       reset: { add: 0, mult: 0, exp: 0, proof: 0 },

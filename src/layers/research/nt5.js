@@ -12,6 +12,9 @@ import { registerPage } from './pages.js'
 import { mountOrdBuyables } from '../../ui/ordbuyables.js'
 import { el, setText } from '../../ui/dom.js'
 import { emit, EVT } from '../../core/events.js'
+import katex from 'katex'
+import 'katex/dist/katex.min.css'
+import { PRSS_PROOF, BMS_PROOF, IBLP_PROOF } from './nt5-proof.js'
 
 const LEMMAS = [
   { id: 'L1', cost: '1e4', name: '引理1', reward: '推演能量获取 ×10。' },
@@ -29,6 +32,9 @@ const BMS_LEMMAS = [
   { cost: 'e1e6', name: '引理4', reward: 'NT5-B5 和 NT5-B6 的价格变为原来的 0.5 次方。' },
   { cost: 'e1e8', name: '引理5', reward: '大幅增加 BMS 维度速度（×1e6）。' }
 ]
+
+// 第4页：iblp 的良序性（推演能量需求与奖励暂为占位）
+const IBLP_LEMMAS = ['引理1', '引理2', '引理3', '引理4', '引理5']
 
 // ---- 购买项（推演能量定价） ----
 const DEFS = [
@@ -141,6 +147,55 @@ function maxPage(s) {
 // ---- 页面 ----
 const PAGE_TITLES = ['无', 'prss的良序性', 'BMS的良序性', 'iblp的良序性', 'FOS的良序性']
 
+// ---- 证明文本（KaTeX 渲染 $...$ 行内公式与独立公式块） ----
+const KATEX_OPT = { throwOnError: false, strict: 'ignore', trust: true }
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function renderText(s) {
+  let out = ''
+  let last = 0
+  const re = /\$([^$\n]+?)\$/g
+  let m
+  while ((m = re.exec(s))) {
+    out += escapeHtml(s.slice(last, m.index))
+    out += katex.renderToString(m[1], KATEX_OPT)
+    last = m.index + m[0].length
+  }
+  out += escapeHtml(s.slice(last))
+  return out.replace(/\*\*([^*]+?)\*\*/g, '<b>$1</b>')
+}
+
+function renderProofBlocks(parent, blocks) {
+  const doc = el('div', 'proof-doc')
+  for (const b of blocks) {
+    if (b.t === 'math') {
+      const div = el('div', 'proof-math')
+      div.innerHTML = katex.renderToString(b.s, { ...KATEX_OPT, displayMode: true })
+      doc.appendChild(div)
+    } else {
+      doc.appendChild(el('div', 'proof-p', renderText(b.s)))
+    }
+  }
+  parent.appendChild(doc)
+}
+
+function mountProofText(parent, proof, defTitle) {
+  parent.appendChild(el('h3', '', '证明文本'))
+  const def = el('div', 'proof-section')
+  def.appendChild(el('h4', '', defTitle))
+  renderProofBlocks(def, proof.def)
+  parent.appendChild(def)
+  for (const L of proof.lemmas) {
+    const sec = el('div', 'proof-section')
+    sec.appendChild(el('h4', '', L.title))
+    renderProofBlocks(sec, L.body)
+    parent.appendChild(sec)
+  }
+}
+
 registerPage(5, {
   show: (s) => s.unlock.nt5,
   mount(root) {
@@ -191,6 +246,7 @@ registerPage(5, {
           return { i, card, btn }
         })
         content.appendChild(grid)
+        mountProofText(content, PRSS_PROOF, 'prss 的定义（前置文本）')
         const lemUpdate = (s) => {
           const done = s.nt5.lem.filter(Boolean).length
           info.innerHTML = `prss 良序性证明进度：<b>${done}/5</b> ｜ 推演能量：${fmtM(s.nt5.ded)}`
@@ -217,6 +273,7 @@ registerPage(5, {
           return { i, card, btn }
         })
         content.appendChild(grid)
+        mountProofText(content, BMS_PROOF, 'BMS 的定义（前置文本）')
         const bmsUpdate = (s) => {
           const done = s.nt5.bmsLem.filter(Boolean).length
           info.innerHTML = `BMS 良序性证明进度：<b>${done}/5</b> ｜ 推演能量：${fmtM(s.nt5.ded)}<br/>`
@@ -230,6 +287,27 @@ registerPage(5, {
         }
         bmsUpdate(st)
         content._update = bmsUpdate
+      } else if (page === 4) {
+        const info = el('div', 'kv', '')
+        content.appendChild(info)
+        const grid = el('div', 'ch-grid')
+        for (const name of IBLP_LEMMAS) {
+          const card = el('div', 'ch-card')
+          card.innerHTML = `<div class="buy-title">${name} · 推演能量需求：占位</div><div class="ch-record">奖励：占位</div>`
+          const btn = el('button', 'btn', '待开放')
+          btn.disabled = true
+          card.appendChild(btn)
+          grid.appendChild(card)
+        }
+        content.appendChild(grid)
+        mountProofText(content, IBLP_PROOF, 'iblp 的定义（前置文本）')
+        const iblpUpdate = (s) => {
+          const done = (s.nt5.iblpLem || []).filter(Boolean).length
+          info.innerHTML = `iblp 良序性证明进度：<b>${done}/5</b> ｜ 推演能量：${fmtM(s.nt5.ded)}<br/>`
+            + '推演能量需求与奖励内容暂为占位，待后续设计。'
+        }
+        iblpUpdate(st)
+        content._update = iblpUpdate
       } else {
         content.appendChild(el('div', 'nt-locked', `${PAGE_TITLES[page - 1]}：果报后开放（后续内容仍在开发中）。`))
         content._update = null

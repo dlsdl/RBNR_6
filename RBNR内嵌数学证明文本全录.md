@@ -1,10 +1,6 @@
 # RBNR 数论研究5 · 内嵌数学证明文本全录
-
-> 整理自 `RBNR-gh-pages` 构建产物（版本 3rd Retribution）中数论研究5（良序性）页面内嵌的数学证明文本，提取时间 2026-10-23。
-> 游戏内共 **27 段 RAW:: 文本**（约 2.6 万字符），全部收录于此，无删节。
 >
 > **转换口径**：游戏内原文为 LaTeX（`\(...\)` 行内 / `\[...\]` 独立公式），本文统一转为 `$...$` / `$$...$$` 以便 Markdown 渲染；其余文字逐字保留。
-> **游戏内展示方式**：文本按页展示（`第 {page} 页`），每完成一个证明步骤，对应文本页解锁。
 
 ---
 
@@ -38,9 +34,7 @@
 
 ## 第一部分：初等序列（PrSS）停机性证明
 
-> 对应游戏内证明链阶段一（步骤 0–14）。选择证明目标 1「初等序列 (Primitive Sequence System) 的停机性」后逐步解锁。
-
-### 0.1 初等序列的定义（prssdefinition）
+### 1.0 prss的定义（前置文本）
 
 > 游戏内配色规则：规则 3 中复制的两段分别以红色/蓝色标出。
 
@@ -56,8 +50,6 @@ $a_i = a_k-1$为$a_k$前首个小于$a_k$的数，
 
 省略号代表任意有限次循环的极限。
 
-### 0.2 集合 P 的递归定义（prss1）→ 游戏步骤 1「获得 P 的递归定义」
-
 定义由自然数构成的有限长数列的集合 P，递归定义如下：
 
 $$P_0 := \{E\}$$
@@ -65,8 +57,6 @@ $$P_0 := \{E\}$$
 $$P_{n+1} := P_n \cup \{S \frown (0) \frown T^+ | S \in P_n \land T \in P_n\}$$
 
 $$P := \bigcup_{n \in \mathbb N} P_n$$
-
-### 0.3 记号约定（prss2）
 
 以下，用 $E$ 表示空序列，用$\frown$ 表示数列之间的连接。
 
@@ -78,7 +68,7 @@ $$P := \bigcup_{n \in \mathbb N} P_n$$
 
 将满足$T_x = S_{m+x}(\textrm{if}\ x < n-m)$ 且$\textrm{length}(T) = n-m$ 的唯一数列$T$ 表示为 $\textrm{sub}(S,m,n)$。
 
-### 1. 引理1.1（prss3）→ 游戏步骤 2，消耗 100,000 推演能量
+### 1.1 引理1 及其证明
 
 使用基于 $P$ 构造的结构归纳法证明。
 
@@ -93,8 +83,6 @@ $$P := \bigcup_{n \in \mathbb N} P_n$$
 通过结构归纳法，表明对于任意$P$ 的元素 $S$，有$S = E$
 
 > 游戏内此页末尾直接附奖励文本："引理1.1奖励：你可以自动更新溶液数量，九头蛇能量第二软上限变得更弱，推演能量获取速度×10。"
-
-### 2. 引理1.2（prss4）→ 游戏步骤 3，消耗 500,000,000 推演能量
 
 证明其逆否命题。
 
@@ -124,12 +112,8 @@ $P$ 是由 $E$ 和函数$(A,B) \mapsto A \frown (0) \frown B^+$生成的函数�
 
 由于该函数在后续证明中非常重要，将其简记为$\textrm{gen}(A,B) := A \frown (0) \frown B^+$。
 
-### 3. 引理1 的两条陈述（prss5，步骤 2/3 的合并表述）
-
 1. 对于任意 $P$ 的元素 $S$，有$S$ = $E$ 或$S_0 = 0$。
 2. 对于任意 $P$ 的元素$A,B,C,D$，若$A \frown (0) \frown B^+ = C \frown (0) \frown D^+$，则 $A = C$ 且 $B = D$。
-
-### 4. 展开函数 expand 的定义（prss6）→ 游戏步骤 4「定义初等序列展开函数」，消耗 1.000e15
 
 定义函数$\textrm{expand} : (P \setminus \{E\}) \times \mathbb N \to \mathbb N^{<\omega}$如下。
 
@@ -147,7 +131,7 @@ $P$ 是由 $E$ 和函数$(A,B) \mapsto A \frown (0) \frown B^+$生成的函数�
 
 定义$\textrm{expand}(S) := \textrm{gp}(S) \frown \underbrace{\textrm{bp}(S) \frown \cdots \frown \textrm{bp}(S)}_{n}$。
 
-### 5. 引理2：expand 的行为分类（prss7）→ 游戏步骤 5「解锁引理2」
+### 1.2 引理2 及其证明
 
 1. 对于任意 $A \in P$，有$\textrm{expand}(\textrm{gen}(A,E),n) = A$。
 2. 对于任意 $(A,B) \in P^2$，
@@ -158,23 +142,17 @@ $P$ 是由 $E$ 和函数$(A,B) \mapsto A \frown (0) \frown B^+$生成的函数�
 
 有$\textrm{expand}(\textrm{gen}(A,\textrm{gen}(B,C)),n) = \textrm{gen}(A,\textrm{expand}(\textrm{gen}(B,C),n))$。
 
-### 6. 引理2.1 的证明（prss8）→ 游戏步骤 6，消耗 1.0000e34
-
 令 $S := \textrm{gen}(A,E)$，则$S = A \frown (0) \frown E^+ = A \frown (0)$，
 
 所以$S_\Box = 0$。因此，$\textrm{expand}(S,n) = \textrm{sub}(S,0,\textrm{length}(S)-1) = A$。
 
-### 7. 引理2.2 的证明（prss9）→ 游戏步骤 7，消耗 1.0000e52
-
 令 $S := \textrm{gen}(A,\textrm{gen}(B,E))$，则$S = A \frown (0) \frown (B \frown (0) \frown E^+)^+ = A \frown (0) \frown B^+ \frown (1)$。因此，$S_\Box = 1 > 0$。$\textrm{br}(S) = \max \{i \in \mathbb N | i < \textrm{length}(S) \land S_i < S_\Box\} = \max \{i \in \mathbb N | i < \textrm{length}(S) \land S_i < 1\} = \max \{i \in \mathbb N | i < \textrm{length}(S) \land S_i = 0\}$。此处，由于 $S_{\textrm{length}(A)} = 0$，所以$\textrm{length}(A) \in \{i \in \mathbb N | i < \textrm{length}(S) \land S_i = 0\}$。另外，对于任意 $n > \textrm{length}(S)$，有$S_n = (B^+ \frown (1))_{n-\textrm{length}(S)-1} = 1+(B \frown (0))_{n-\textrm{length}(S)-1} > 0$，所以$n \notin \{i \in \mathbb N | i < \textrm{length}(S) \land S_i = 0\}$。因此，$\textrm{br}(S) = \max \{i \in \mathbb N | i < \textrm{length}(S) \land S_i = 0\} = \textrm{length}(A)$。此时，$\textrm{gp}(S) = \textrm{sub}(S,0,\textrm{br}(S)) = \textrm{sub}(A \frown (0) \frown B^+ \frown (1),0,\textrm{length}(A)) = A$。另外，$\textrm{bp}(S) = \textrm{sub}(S,\textrm{br}(S),\textrm{length}(S)-1) = \textrm{sub}(A \frown (0) \frown B^+ \frown (1),\textrm{length}(A),\textrm{length}(S)-1) = (0) \frown B^+$。因此，$\textrm{expand}(S,n) = A \frown \underbrace{(0) \frown B^+ \frown \cdots \frown (0) \frown B^+}_n$。
-
-### 8. 引理2.3 的证明（prss10）→ 游戏步骤 8，消耗 1.7977e308
 
 令 $S := \textrm{gen}(A,\textrm{gen}(B,C))$，则$S = A \frown (0) \frown (B \frown (0) \frown C^+)^+ = A \frown (0) \frown B^+ \frown (1) \frown C^{++}$。由于 $C \neq E$，有$S_\Box = C_\Box^{++} = C_\Box+2 > 1$。另外，由于$S_{\textrm{length}(A)+1+\textrm{length}(B)} = 1$，所以$\textrm{length}(A)+1+\textrm{length}(B) \in \{i \in \mathbb N | i < \textrm{length}(S) \land S_i < S_\Box\}$。特别地，$\textrm{br}(S) = \max\{i \in \mathbb N | i < \textrm{length}(S) \land S_i < S_\Box\} \ge \textrm{length}(A)+1+\textrm{length}(B)$。令 $r := \textrm{br}(S)$。求$\textrm{br}(B \frown (0) \frown C^+) = \max\{i \in \mathbb N | i < \textrm{length}(B \frown (0) \frown C^+) \land (B \frown (0) \frown C^+)_i < (B \frown (0) \frown C^+)_\Box\}$。根据$\textrm{length}(A)+1+\textrm{length}(B \frown (0) \frown C^+) = \textrm{length}(S)$，$S_{\textrm{length}(A)+1+i} = (B \frown (0) \frown C^+)_i-1$，以及 $S_\Box = (B \frown (0) \frown C^+)_\Box-1$，可得$\{i \in \mathbb N | i < \textrm{length}(B \frown (0) \frown C^+) \land (B \frown (0) \frown C^+)_i < (B \frown (0) \frown C^+)_\Box\} = \{i \in \mathbb N | \textrm{length}(A)+1+i < \textrm{length}(S) \land S_{\textrm{length}(A)+1+i} < S_\Box\}$。因此，$\textrm{br}(B \frown (0) \frown C^+) = \max\{i \in \mathbb N | i < \textrm{length}(B \frown (0) \frown C^+) \land (B \frown (0) \frown C^+)_i < (B \frown (0) \frown C^+)_\Box\} = r-\textrm{length}(A)-1$。
 
 因此，$\textrm{gp}(B \frown (0) \frown C^+) = \textrm{sub}(B \frown (0) \frown C^+,0,r-\textrm{length}(A)-1)$，所以$\textrm{gp}(B \frown (0) \frown C^+)^+ = \textrm{sub}((B \frown (0) \frown C^+)^+,0,r-\textrm{length}(A)-1) = \textrm{sub}(S,\textrm{length}(A)+1,r)$。另外，$\textrm{bp}(B \frown (0) \frown C^+) = \textrm{sub}(B \frown (0) \frown C^+,r-\textrm{length}(A)-1,\textrm{length}(B \frown (0) \frown C^+))$，所以$\textrm{bp}(B \frown (0) \frown C^+)^+ = \textrm{sub}((B \frown (0) \frown C^+)^+,r-\textrm{length}(A)-1,\textrm{length}(B \frown (0) \frown C^+)-1) = \textrm{sub}(S,r,\textrm{length}(S)-1)$。进一步，$\textrm{gp}(S) = \textrm{sub}(S,0,r),\ \textrm{bp}(S) = \textrm{sub}(S,r,\textrm{length}(S)-1)$。因此，$\textrm{expand}(B \frown (0) \frown C^+,n)^+ = \textrm{gp}(B \frown (0) \frown C^+)^+ \frown \underbrace{\textrm{bp}(B \frown (0) \frown C^+)^+ \frown \cdots \frown \textrm{bp}(B \frown (0) \frown C^+)^+}_{n} = \textrm{sub}(S,\textrm{length}(A)+1,r) \frown \underbrace{\textrm{bp}(S) \frown \cdots \frown \textrm{bp}(S)}_{n}$。因此，$\textrm{expand}(S,n) = \textrm{sub}(S,0,r) \frown \underbrace{\textrm{bp}(S) \frown \cdots \frown \textrm{bp}(S)}_{n} = A \frown (0) \frown \textrm{sub}(S,\textrm{length}(A)+1,r) \frown \underbrace{\textrm{bp}(S) \frown \cdots \frown \textrm{bp}(S)}_{n} = A \frown (0) \frown \textrm{expand}(B \frown (0) \frown C^+,n)^+$。
 
-### 9. 引理3：expand 的值域（prss11）→ 游戏步骤 9「解锁引理3」；证明（prss12）→ 步骤 10，消耗 3.000e325
+### 1.3 引理3 及其证明
 
 $\textrm{expand}$ 的值域
 
@@ -190,7 +168,7 @@ $\textrm{expand}$ 的值域
 
 通过 $P$ 的结构递归定义映射$\textrm{trans} : P \to \varepsilon_0$。注意$\varepsilon_0$ 是对加法和$\omega$ 幂封闭的序数。 - 若$S = E$，则$\textrm{trans}(S) := 0$。 - 若存在$(A,B) \in P^2$ 满足$S = \textrm{gen}(A,B)$，则$\textrm{trans}(S) := \textrm{trans}(A) + \omega^{\textrm{trans}(B)}$。
 
-### 10. 引理4：expand 的递减性（prss13）→ 游戏步骤 11「解锁引理4」；证明（prss14）→ 步骤 12，消耗 1.000e695
+### 1.4 引理4 及其证明
 
 $\textrm{expand}$ 的递减性
 
@@ -206,7 +184,7 @@ $\textrm{expand}$ 的递减性
 
 通过 $P$ 的结构递归定义映射$\textrm{trans} : P \to \varepsilon_0$。注意$\varepsilon_0$ 是对加法和$\omega$ 幂封闭的序数。 - 若$S = E$，则$\textrm{trans}(S) := 0$。 - 若存在$(A,B) \in P^2$ 满足$S = \textrm{gen}(A,B)$，则$\textrm{trans}(S) := \textrm{trans}(A) + \omega^{\textrm{trans}(B)}$。
 
-### 11. 停机性定理（prss15 / prss16）→ 游戏步骤 13「解锁引理5」/ 步骤 14「证明引理5，消耗 1.000e1125」
+### 1.5 引理5 及其证明：prss是良序的
 
 定理陈述（prss15）：
 
@@ -220,9 +198,7 @@ $\textrm{expand}$ 的递减性
 
 ## 第二部分：BMS（Bashicu Matrix System）良序性证明
 
-> 对应游戏内证明链阶段二（步骤 15–23）。BMS 的文本不随选择目标 1 展示，而是阶段二的步骤奖励页。
-
-### 1.1 BMS 的定义（bmsdefinition）→ 阶段二前置文本
+### 2.0 BMS 的定义（前置文本）
 
 一个数组是由等长的自然数序列构成的序列，即对于某个 $n,m\in\mathbb{N}$，
 
@@ -255,7 +231,7 @@ $BMS$ 是 $\{((\underbrace{0,0,...,0,0}_n),(\underbrace{1,1,...,1,1}_n)) : n\in\
 
 这里，偏序 $\le$ 是满足 $x\le y$ 的配对 $(x,y)$ 的集合。
 
-### 1.2 引理1 及其证明（bmswellorder1 / bmswellorder1prove）→ 游戏步骤 15「定义引理1」/ 16「证明引理1」，消耗 1.000e2435 / 1.000e2940
+### 2.1 引理1 及其证明
 
 **引理1**: 对于所有 $A \in BMS$ 和 $n \in \mathbb{N}$，$A[n]$ 在字典序上小于 $A$（列也按字典序比较）。
 
@@ -269,7 +245,7 @@ $BMS$ 是 $\{((\underbrace{0,0,...,0,0}_n),(\underbrace{1,1,...,1,1}_n)) : n\in\
 
 **推论 1.** 对于所有 $A, A' \in BMS$，$A' < A$ 意味着 $A' <_{lex} A$。
 
-### 1.3 引理2 及其证明（bmswellorder2 / bmswellorder2prove）→ 游戏步骤 17「解锁引理2」/ 18「证明引理2」，消耗 1.000e8320
+### 2.2 引理2 及其证明
 
 **引理 2.** $BMS$ 是全序的。
 
@@ -283,7 +259,7 @@ $BMS$ 是 $\{((\underbrace{0,0,...,0,0}_n),(\underbrace{1,1,...,1,1}_n)) : n\in\
 
 **推论 2.** $BMS$ 的序与字典序（列按字典序比较）一致。
 
-### 1.4 引理3 及其证明（bmswellorder3 / bmswellorder3prove）→ 游戏步骤 19「解锁引理3」/ 20「证明引理3」，消耗 1.00e42,258 / {cost}
+### 2.3 引理3 及其证明
 
 **引理 3.** 设 $A$ 是一个非空数组，$n$ 是一个自然数，令 $G, B_0, B_1, ..., B_n, m_0$ 如定义 1 中所述，并令 $l_0, l_1$ 分别是 $G, B_0$ 的长度。
 
@@ -327,7 +303,7 @@ $BMS$ 是 $\{((\underbrace{0,0,...,0,0}_n),(\underbrace{1,1,...,1,1}_n)) : n\in\
 
 通过归纳，引理中的所有 5 个陈述总是成立。
 
-### 1.5 引理4 及其证明（bmswellorder4 / bmswellorder4prove）→ 游戏步骤 21「解锁引理4」/ 22「证明引理4」，消耗 {cost}
+### 2.4 引理4 及其证明
 
 > 本引理引入可构造层次 $L_\alpha$ 与 $\Sigma_n$-初等子结构的反射性质——整条证明中最集合论化的部分。
 
@@ -355,7 +331,7 @@ $\varphi_0$ 显然是 $\Sigma_0$ 的，因为它就是原子公式 $\eta\in\xi$�
 
 > 校对注：bmswellorder4prove 原文长约 2570 字符，游戏内以分页展示；上文为该页全部文本，末尾以"$\varphi_0$ 显然是 $\Sigma_0$ 的……$\Sigma\ldots$"处的省略号为原文自带截断样式（后续证明页随步骤解锁）。
 
-### 1.6 定理：BMS 是良序的（bmswellorder）→ 游戏步骤 23「证明 BMS 的良序性」，消耗 e100,000,000
+### 2.5 引理5 及其证明：BMS 是良序的
 
 **定理.** $BMS$ 是良序的。
 
@@ -378,58 +354,3 @@ $\varphi_0$ 显然是 $\Sigma_0$ 的，因为它就是原子公式 $\eta\in\xi$�
 那么如果 $BMS$ 不是良序的，那么在 $BMS$ 中会存在一个无穷降链，它会被 $o$ 映射成一个序数的无穷降链，而根据序数的定义，这是不可能存在的。因此 $BMS$ 是良序的。
 
 ---
-
-## 三、文本 ↔ 游戏步骤映射总表
-
-### PrSS 停机性（阶段一）
-
-| 步骤 | 游戏动作 | 消耗 | 对应文本 |
-| --- | --- | --- | --- |
-| 1 | 获得 P 的递归定义 | 10 | prss1 |
-| 2 | 证明引理1.1 | 100,000 | prss3（页尾附奖励） |
-| 3 | 证明引理1.2 | 500,000,000 | prss4（+补充页 prss5） |
-| 4 | 定义初等序列展开函数 | 1.000e15 | prss2（记号）+ prss6（expand 定义） |
-| 5 | 解锁引理2 | 1.0000e17 | prss7（引理2 三陈述） |
-| 6 | 证明引理2.1 | 1.0000e34 | prss8 |
-| 7 | 证明引理2.2 | 1.0000e52 | prss9 |
-| 8 | 证明引理2.3 | 1.7977e308 | prss10 |
-| 9 | 解锁引理3 | 3.000e320 | prss11（陈述） |
-| 10 | 证明引理3 | 3.000e325 | prss12 |
-| 11 | 解锁引理4 | 1.000e690 | prss13（陈述） |
-| 12 | 证明引理4 | 1.000e695 | prss14（文本与 prss12 复用） |
-| 13 | 解锁引理5 | 1.000e700 | prss15（陈述） |
-| 14 | 证明引理5 | 1.000e1125 | prss16 |
-
-初等序列的定义（prssdefinition）在目标页以配色规则展示（红/蓝标记复制段）。
-
-### BMS 良序性（阶段二）
-
-| 步骤 | 游戏动作 | 消耗 | 对应文本 |
-| --- | --- | --- | --- |
-| 15 | 定义引理1 | 1.000e2435 | bmsdefinition（数组/祖先/展开定义） |
-| 16 | 证明引理1 | 1.000e2940 | bmswellorder1 + 1prove + 推论1 |
-| 17 | 解锁引理2 | {cost} | — |
-| 18 | 证明引理2 | 1.000e8320 | bmswellorder2 + 2prove + 推论2 |
-| 19 | 解锁引理3 | 1.00e42,258 | — |
-| 20 | 证明引理3 | {cost} | bmswellorder3 + 3prove |
-| 21 | 解锁引理4 | {cost} | — |
-| 22 | 证明引理4 | {cost} | bmswellorder4 + 4prove |
-| 23 | 证明 BMS 的良序性 | e100,000,000 | bmswellorder（定理全文） |
-
-### Y序列 / MMS
-
-无独立内嵌证明文本（RAW:: 扫描确认仅上述 27 段）。二者的"证明"由引理/定理等级系统抽象承载（引理证明器 / 定理证明器刷等级），良序性本身作为里程碑达成（mms3 等）。
-
----
-
-## 四、备注
-
-1. **prss14 文本复用**：游戏内引理4（trans 递减性）的"证明"页文本与引理3（expand 值域）的证明页逐字相同，含末尾的 trans 定义段——属于原作文本复用/未替换，本文按原样转录并标注。
-2. **bmswellorder4prove 的展示**：该证明在游戏内为分页展示，构建产物中的文本在"$\varphi_0$ 显然是 $\Sigma_0$ 的"之后即止，后续证明页未包含在当前公开构建中。
-3. **外部出处**：游戏内 PrSS 停机性证明附带 googology wiki（日文）链接——《原始数列の停止性証明》（みずどら的用户博客），游戏文本与该文证明结构一致。
-4. **文本规模统计**：27 段合计约 26,000 字符；最长的三段为 bmswellorder3prove（5,684）、bmswellorder（3,041）、prss10（3,009）。
-5. 数学记号按游戏原文保留：$\frown$（连接）、$S^+$（逐项加一）、$\varepsilon_0$、$L_\alpha$、$\Sigma_n$-初等子结构等；LaTeX 源未做改写，仅转换了定界符。
-
-
-
-

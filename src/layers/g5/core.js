@@ -13,6 +13,11 @@ import { resetBms } from '../g4/bms.js'
 import { oracleBonus } from '../g7/oracle.js'
 
 export const HE_NAME = (s) => (s.he.compressed ? '压缩九头蛇能量' : (s.he.charged ? '充能九头蛇能量' : '九头蛇能量'))
+// Laver 充能级别：每个充能级别使九头蛇能量 ×4
+function laverChargeMult(s) {
+  const cl = s.iblp ? M(s.iblp.chargeLevel || 0) : MZERO
+  return cl.gt(0) ? mpow(M(4), cl) : MONE
+}
 // 压缩形态与果报后加成
 function heExtraMult(s) {
   let m = MONE
@@ -41,7 +46,7 @@ export function canHydraReset(s) {
 
 export function doHydraReset(s) {
   if (!canHydraReset(s) || dilBlocksHe(s)) return
-  const gain = mmul(mmul(hydraPreview(s), heGainMult(s)), heExtraMult(s))
+  const gain = mmul(mmul(mmul(hydraPreview(s), heGainMult(s)), heExtraMult(s)), laverChargeMult(s))
   s.he.energy = madd(s.he.energy, gain)
   s.he.total = madd(s.he.total, gain)
   s.he.lastResetAt = Date.now()
@@ -153,7 +158,7 @@ addProducer((s, _d, dt) => {
   const g = hydraPreview(s)
   if (g.gt(0)) {
     const frac = s.ne && s.ne.resets >= 4 ? 1 : 0.01
-    const rateSec = mmul(mmul(mmul(g, heGainMult(s)), heExtraMult(s)), mmul(frac, u54Mult(s)))
+    const rateSec = mmul(mmul(mmul(mmul(g, heGainMult(s)), heExtraMult(s)), mmul(frac, u54Mult(s))), laverChargeMult(s))
     const amt = mmul(rateSec, dt)
     s.he.energy = madd(s.he.energy, amt)
     s.he.total = madd(s.he.total, amt)

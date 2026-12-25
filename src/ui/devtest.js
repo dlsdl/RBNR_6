@@ -6,7 +6,7 @@ import { getState } from '../core/engine.js'
 import { d } from '../core/bignum.js'
 import { M, MZERO, mmax, fmtM } from '../core/metanum.js'
 import { fmt } from '../core/format.js'
-import { breakInfinity, resetLayers4to7, REQUIRE } from '../layers/g4/core.js'
+import { breakInfinity, resetLayers4to7, startSecondSingularity, REQUIRE } from '../layers/g4/core.js'
 import { NOTATION_LIMIT, BMS_LIMIT, ordV, baseOf } from '../core/ordinal.js'
 import { TREE } from '../layers/g6/core.js'
 import { activateApples } from '../layers/g1/apples.js'
@@ -233,6 +233,52 @@ function stageG47b(s) {
   s.ord.total = BMS_LIMIT
 }
 
+// 第2次果报后 · 解锁第8层基数（第二次启动奇点生成器）
+function stageG8(s) {
+  stageG47b(s)
+  if ((s.gb.count || 0) < 2) {
+    s.gb.count = 2
+    s.he.compressed = true
+    s.ne.compressed = true
+    resetLayers4to7(s)
+  }
+  s.ord.broken = true
+  s.ord.frozen = true
+  s.ord.singOmega = true
+  if (!s.unlock.cardinal) startSecondSingularity(s)
+}
+
+// 第2次果报后 · Laver 充能阶层1 · 解锁精炼
+function stageRefine(s) {
+  stageG8(s)
+  s.unlock.hydra = true
+  s.ord.value = BMS_LIMIT
+  if (!s.iblp) s.iblp = { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO, chargeLevel: MZERO, chargeTier: MZERO }
+  if (s.iblp.chargeLevel == null) s.iblp.chargeLevel = MZERO
+  if (s.iblp.chargeTier == null) s.iblp.chargeTier = MZERO
+  s.iblp.chargeTier = mmax(s.iblp.chargeTier, M(1))
+  s.unlock.refine = true
+  if (!s.refine) s.refine = { level: 0, fragments: d(0), draws: 0, els: Array.from({ length: 6 }, () => [0, 0, 0, 0, 0, 0]) }
+  if (d(s.refine.fragments || 0).lt(1e6)) s.refine.fragments = d('1e6')
+}
+
+// 第2次果报后 · 解锁神谕并到达神谕等级 10 · 解锁非递归BMS
+function stageNbm(s) {
+  stageRefine(s)
+  s.gb.count = 2
+  s.unlock.garden = true
+  if (!s.garden) s.garden = {}
+  s.up['G-START'] = 1
+  // 花园等级由总想法重算：10 级需求 1000^(10-4) = 1e18
+  s.garden.totalIdeas = mmax(s.garden.totalIdeas || MZERO, M('1e20'))
+  s.garden.level = 10
+  if (!s.oracle) s.oracle = { level: 0, prog: 0, bits: 0, wish: 0, resets: 0, spent: 0, cells: new Array(49).fill(0) }
+  s.oracle.level = Math.max(s.oracle.level || 0, 10)
+  s.ne.energy = mmax(s.ne.energy || MZERO, M('1e1000'))
+  s.pe.energy = mmax(s.pe.energy || MZERO, M('1e100'))
+  s.he.energy = mmax(s.he.energy || MZERO, M('1e100'))
+}
+
 const STAGES = [
   ['完成第0层', stageL0],
   ['完成第0~1层', stageL01],
@@ -246,7 +292,10 @@ const STAGES = [
   ['（第一次果报后）完成第4层', stageG4b],
   ['（第一次果报后）完成第4~5层', stageG45b],
   ['（第一次果报后）完成第4~6层', stageG46b],
-  ['（第一次果报后）完成第4~7层（能进行第二次果报）', stageG47b]
+  ['（第一次果报后）完成第4~7层（能进行第二次果报）', stageG47b],
+  ['（第二次果报后）解锁第8层 · 基数（第二次启动奇点生成器）', stageG8],
+  ['（第二次果报后）Laver 充能阶层1 · 解锁精炼', stageRefine],
+  ['（第二次果报后）神谕等级10 · 解锁非递归BMS', stageNbm]
 ]
 
 function mount(root) {

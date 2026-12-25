@@ -4,6 +4,7 @@ import { addProducer } from '../../core/engine.js'
 import { addTab } from '../../ui/tabs.js'
 import { el } from '../../ui/dom.js'
 import { getState } from '../../core/engine.js'
+import { destinyRepulsion, destinyEfficiencyBonus, oracleSpeedMult } from '../g6/nonrecbms.js'
 
 export const DESTINY = [
   { name: '空之命', short: '空', color: '#6aa6ff', desc: '压缩九头蛇能量乘数 +0.075' },
@@ -28,18 +29,18 @@ function cellMult(s, idx, type) {
     const t = s.oracle.cells[r * n + c]
     if (!t) continue
     if (t === type) mult *= 1.5
-    else mult *= 0.5
+    else mult *= destinyRepulsion(s) // 相邻不同天命排斥（U6N-1 可将其从 0.5 提升至最高 1）
     if (t === 5) mult *= 1.8
   }
   return mult
 }
 
-// 天命效率：累计证明论能量 +50×log10(log10(PE+1)+1)%
-function efficiency(s) {
+// 天命效率：累计证明论能量 +50×log10(log10(PE+1)+1)%；U6N-3 额外 +10×log10(推演进度+1)%（上限 +2000%）
+function efficiency(s, type = 0) {
   let pe = mToNum(s.pe.total || MZERO)
   if (!isFinite(pe)) pe = 1e300
-  if (pe <= 0) return 0
-  return 0.5 * Math.log10(Math.log10(pe + 1) + 1)
+  const base = pe > 0 ? 0.5 * Math.log10(Math.log10(pe + 1) + 1) : 0
+  return base + destinyEfficiencyBonus(s, type)
 }
 
 // 某一类天命的当前总加成（0~4 类；5 为理之命本身不产出）
@@ -49,7 +50,7 @@ export function oracleBonus(s, type) {
   const n = gridSize(s)
   for (let i = 0; i < n * n; i++) {
     if (s.oracle.cells[i] !== type) continue
-    sum += BASE * (1 + efficiency(s)) * cellMult(s, i, type)
+    sum += BASE * (1 + efficiency(s, type)) * cellMult(s, i, type)
   }
   return sum
 }
@@ -63,7 +64,8 @@ addProducer((s, _d, dt) => {
   if (!s.gb || s.gb.count < 1) return
   const pe = madd(s.pe.total || MZERO, 1)
   const ins = madd(s.garden.insp, 1)
-  const rate = mmul(0.1, mmul(madd(MONE, mlog10(pe)), madd(MONE, mlog10(ins))))
+  let rate = mmul(0.1, mmul(madd(MONE, mlog10(pe)), madd(MONE, mlog10(ins))))
+  rate = mmul(rate, oracleSpeedMult(s)) // U6N-5：非递归BMS推演进度加成神谕进度获取速度
   s.oracle.prog = mToNum(madd(M(Number(s.oracle.prog)), mmul(rate, dt)))
   let guard = 0
   while (s.oracle.prog >= Math.pow(2, s.oracle.level) && guard++ < 100) {

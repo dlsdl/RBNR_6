@@ -97,6 +97,22 @@ export function startSingularity(s) {
   emit(EVT.TOAST, { text: '奇点生成器启动：末日……终将降临……' })
 }
 
+// 第二次启动奇点生成器：打破无限后、完成第2次果报（Laver 阶层解锁）即可再次启动，展开大基数宇宙（第8层）
+export function canSecondSingularity(s) {
+  return !!s.ord.broken && (s.ord.singRestarts || 0) < 1 && s.gb.count >= 2
+}
+
+export function startSecondSingularity(s) {
+  if (!canSecondSingularity(s)) return false
+  s.ord.singRestarts = (s.ord.singRestarts || 0) + 1
+  if (!s.unlock.cardinal) {
+    s.unlock.cardinal = true
+    emit(EVT.UNLOCK, { name: '基数层' })
+  }
+  emit(EVT.TOAST, { text: '第二次启动奇点生成器：在一切的毁灭尽头，大基数宇宙展开。', cls: 'ms' })
+  return true
+}
+
 // 到达无限动画（策划案）：
 // 黑色界面以屏幕中心为圆心的圆从直径 0 均匀扩大到覆盖整个屏幕（直径=屏幕对角线），
 // 六行文字均匀分布在整个动画时间中；动画结束后到达无限次数 +1，再在 1 秒内淡出。
@@ -288,7 +304,7 @@ export function doGuobao(s) {
   if (s.gb.count === 1) {
     emit(EVT.TOAST, { text: '第1次果报：九头蛇能量转化为充能九头蛇能量。BMS、Hydra模式、UNOCF、花园、神谕已开启。', cls: 'ms' })
   } else {
-    emit(EVT.TOAST, { text: '第2次果报：充能九头蛇能量转化为压缩九头蛇能量，非递归能量化为压缩形态。iblp 已开启，U4 类升级除 U4-2 外全部失效。', cls: 'ms' })
+    emit(EVT.TOAST, { text: '第2次果报：充能九头蛇能量转化为压缩九头蛇能量，非递归能量化为压缩形态。Laver 阶层已开启，U4 类升级除 U4-2 外全部失效。', cls: 'ms' })
   }
 }
 
@@ -319,12 +335,15 @@ export function resetLayers4to7(s) {
   s.pe = { energy: MZERO, parse: [0, 0, 0, 0, 0, 0, 0], parseIdx: 0, parseAt: Date.now(), crystals, cry }
   s.nt3 = { x: M(11), x31: MONE, x32: MONE, x33: MONE, t31: MONE, t32: MONE, t33: MONE }
   s.nt4 = { x: MZERO, a: MZERO, b: MONE, c: MONE }
-  s.nt5 = { ded: MZERO, page: 1, lem: [false, false, false, false, false], bmsLem: [false, false, false, false, false], b1: 0, b2: 0, b3: 0, b4: 0, u: Object.create(null) }
+  s.nt5 = { ded: MZERO, page: 1, lem: [false, false, false, false, false], bmsLem: [false, false, false, false, false], iblpLem: [false, false, false, false, false], b1: 0, b2: 0, b3: 0, b4: 0, u: Object.create(null) }
   // 第4~7层果报后系统回到初始态（仅循环保留）
   s.bms = { energy: MZERO, dims: [0, 0, 0, 0], made: [MZERO, MZERO, MZERO, MZERO], prog: [0, 0, 0, 0] }
   s.hm = { p1: [0, 0, 0, 0, 0], p2: [0, 0, 0, 0, 0], p3: [0, 0, 0, 0, 0], pw: 0, e1: MZERO, e2: MZERO, e3: MZERO, ew: MZERO }
-  s.iblp = { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO }
+  s.iblp = { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO, chargeLevel: MZERO, chargeTier: MZERO }
+  s.refine = { level: 0, fragments: ZERO, draws: 0, els: Array.from({ length: 6 }, () => [0, 0, 0, 0, 0, 0]) }
+  s.unlock.refine = false
   s.unocf = { started: false, count: MZERO, cof: [MZERO, MZERO, MZERO, MZERO] }
+  s.nbm = { prog: MZERO, dims: [0, 0, 0, 0], amt: [MONE, MONE, MONE, MONE], up: Object.create(null), slogT: 0 }
   // 第7层内容同样随果报重置
   s.garden = {
     ideas: MZERO, entropy: MZERO, insp: MZERO, totalIdeas: MZERO, totalEntropy: MZERO,

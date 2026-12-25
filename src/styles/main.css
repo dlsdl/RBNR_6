@@ -15,6 +15,7 @@
   --c-l6-overloaded: #00ff80;
   --c-l7: #ffff00; /* 证明论 */
   --c-l7-overloaded: #8000ff;
+  --c-l8: #7ad682; /* 基数 */
   --bg: #080c10;
   --bg2: #101820;
   --bg3: #182430;
@@ -180,6 +181,7 @@ html, body {
 .nav-item.nav-l5 { color: var(--c-l5); }
 .nav-item.nav-l6 { color: var(--c-l6); }
 .nav-item.nav-l7 { color: var(--c-l7); }
+.nav-item.nav-l8 { color: var(--c-l8); }
 .nav-item.nav-l0.active { color: var(--c-l0); border-right-color: var(--c-l0); }
 .nav-item.nav-l1.active { color: var(--c-l1); border-right-color: var(--c-l1); }
 .nav-item.nav-l2.active { color: var(--c-l2); border-right-color: var(--c-l2); }
@@ -188,6 +190,7 @@ html, body {
 .nav-item.nav-l5.active { color: var(--c-l5); border-right-color: var(--c-l5); }
 .nav-item.nav-l6.active { color: var(--c-l6); border-right-color: var(--c-l6); }
 .nav-item.nav-l7.active { color: var(--c-l7); border-right-color: var(--c-l7); }
+.nav-item.nav-l8.active { color: var(--c-l8); border-right-color: var(--c-l8); }
 
 /* 杂项：统计 / 测试 */
 .stats-grid {
@@ -279,10 +282,12 @@ html, body {
 .tab-panel[data-layer="5"] h2 { color: var(--c-l5); }
 .tab-panel[data-layer="6"] h2 { color: var(--c-l6); }
 .tab-panel[data-layer="7"] h2 { color: var(--c-l7); }
+.tab-panel[data-layer="8"] h2 { color: var(--c-l8); }
 .tab-panel[data-layer="4"] .buy-title { color: var(--c-l4); }
 .tab-panel[data-layer="5"] .buy-title { color: var(--c-l5); }
 .tab-panel[data-layer="6"] .buy-title { color: var(--c-l6); }
 .tab-panel[data-layer="7"] .buy-title { color: var(--c-l7); }
+.tab-panel[data-layer="8"] .buy-title { color: var(--c-l8); }
 .tab-panel[data-layer] .buy-title.bold-title { color: var(--gold); }
 
 /* 重置按钮：颜色跟随层级（加法青、乘法品红、指数蓝） */
@@ -449,6 +454,12 @@ html, body {
 .nt-label { font-size: 16px; font-weight: 700; }
 .nt-locked { color: var(--dim); padding: 20px 0; }
 .nt-formula { font-family: Consolas, monospace; color: var(--cyan); }
+.proof-section { background: var(--bg2); border: 1px solid var(--line); padding: 10px 12px; margin: 8px 0; }
+.proof-section h4 { margin: 0 0 6px; font-size: 16px; color: var(--blue); }
+.proof-doc { font-size: 15px; line-height: 1.8; }
+.proof-p { margin: 5px 0; word-break: break-word; }
+.proof-math { margin: 8px 0; overflow-x: auto; overflow-y: hidden; }
+.proof-doc .katex { font-size: 1.05em; }
 
 /* 设置 */
 .set-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
@@ -686,4 +697,49 @@ html, body {
   0% { transform: scale(1); }
   50% { transform: scale(1.1); }
   100% { transform: scale(1.2); }
+}
+
+/* ---- 第8层 · 基数：仓库 / 地图 / 战斗日志 ---- */
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+.eq-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+.inv-slot {
+  min-height: 46px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.25;
+  cursor: pointer;
+  padding: 2px 4px;
+  overflow: hidden;
+  word-break: break-all;
+}
+.inv-slot:hover { border-color: var(--cyan); }
+.inv-slot.sel { border-color: var(--gold); box-shadow: 0 0 6px rgba(232, 199, 102, 0.6); }
+.inv-slot.empty { border-style: dashed; color: var(--dim); cursor: default; }
+.map-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+.battle-log {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  margin: 8px 0 12px;
+  font-size: 16px;
+}
+.battle-log-inner {
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--dim);
+  white-space: pre-wrap;
 }

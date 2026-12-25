@@ -8,6 +8,7 @@ import './g4/index.js'
 import './g5/index.js'
 import './g6/index.js'
 import './g7/index.js'
+import './g8/index.js'
 // 数论研究（跨层顶级选项卡）
 import './research/research.js'
 import './research/nt1.js'
