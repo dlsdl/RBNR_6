@@ -3,7 +3,7 @@
 // 公式 floor(10^(slog_底数(序数值) - 4))。重置第4~6层除循环之外的内容和数论研究3~4。
 import { M, MZERO, MONE, mpow, mmul, madd, msub, mfloor, mslog, fmtM } from '../../core/metanum.js'
 import { addResetBtn } from '../../ui/resetbtns.js'
-import { baseOf, ordV, BOLD_UPS } from '../../core/ordinal.js'
+import { baseOf, ordV, BOLD_UPS, peCumOrd } from '../../core/ordinal.js'
 import { emit, EVT } from '../../core/events.js'
 import { resetBms } from '../g4/bms.js'
 import { resetHydraMode } from '../g5/hydramode.js'
@@ -25,14 +25,15 @@ export const SYS_EFF = [
 // ---- 重置 ----
 export function proofPreview(s) {
   const b = baseOf(s)
-  if (s.ord.value.lt(M(2))) return MZERO
-  const sl = mslog(s.ord.value, b)
+  const v = peCumOrd(s)
+  if (v.lt(M(2))) return MZERO
+  const sl = mslog(v, b)
   const g = mfloor(mpow(M(10), msub(sl, 4))).add(1)
   return g.gt(0) ? g : MZERO
 }
 
 export function canProofReset(s) {
-  return s.unlock.proof && !s.he.dil.active && s.ord.value.gte(ordV.epsilon0(baseOf(s)))
+  return s.unlock.proof && !s.he.dil.active && peCumOrd(s).gte(ordV.epsilon0(baseOf(s)))
 }
 
 export function doProofReset(s) {
@@ -46,15 +47,34 @@ export function doProofReset(s) {
   // 重置第4~6层除循环之外的内容（加粗解锁性升级与生活质量水晶不重置）
   if (s.he.dil.active) { s.he.dil.active = false; s.he.dil.snap = null }
   const keepTree = !!s.ne.tree['NRT12-1']
+  const keepUps = new Set(BOLD_UPS)
+  const CRY_KEEP = [
+    ['Uqol101', ['U4-1', 'U4-3', 'U4-4']],
+    ['Uqol102', ['U4-9', 'U4-10']],
+    ['Uqol103', ['U5-1', 'U5-2', 'U5-3', 'U5-4']],
+    ['Uqol104', ['U5D-1', 'U5D-2', 'U5D-3', 'U5D-4']],
+    ['Uqol105', ['U6-1', 'U6-2', 'U6-3', 'U6-4']],
+    ['Uqol106', ['U6-5', 'U6-6', 'U6-7', 'U6-8']],
+    ['Uqol111', ['U4-2']],
+    ['Uqol112', ['U5-14', 'U5-15']],
+    ['Uqol113', ['U5-5', 'U5-9']],
+    ['Uqol114', ['U5-6', 'U5-10']],
+    ['Uqol115', ['U5-7', 'U5-11']],
+    ['Uqol116', ['U5-8', 'U5-12']]
+  ]
+  for (const [qid, ids] of CRY_KEEP) if ((s.up[qid] || 0) > 0) for (const id of ids) keepUps.add(id)
   for (const id of Object.keys(s.up)) {
-    if (/^(U[4-6]-|U5H-|NT[34]-)/.test(id) && !BOLD_UPS.has(id)) s.up[id] = 0
+    if (/^(U[4-6]-|U5H-|U5D-|NT[34]-)/.test(id) && !keepUps.has(id)) s.up[id] = 0
   }
   s.ord.value = MZERO
+  s.ord.hydraGain = MZERO
+  s.ord.neGain = MZERO
+  s.ord.peGain = MZERO
   s.he.energy = MZERO
   s.he.total = MZERO
   s.he.trans = MZERO; s.he.asc = MZERO; s.he.beyond = MZERO; s.he.rebirth = MZERO
   s.he.heads = MZERO; s.he.chops = MZERO; s.he.chopsTotal = MZERO
-  s.he.hydra = 1; s.he.autoChop = false
+  s.he.hydra = 1; s.he.autoChop = false; s.he.hydraTree = null
   s.ne.energy = MZERO
   s.nt3 = { x: M(11), x31: MONE, x32: MONE, x33: MONE, t31: MONE, t32: MONE, t33: MONE }
   s.nt4 = { x: MZERO, a: MZERO, b: MONE, c: MONE }
@@ -73,6 +93,8 @@ export function doProofReset(s) {
     if (parses >= 4) s.tf.count += 3600
     if (parses >= 6) s.ne.resets += Math.max(4, Math.floor(4 * pi1))
   }
+  // Uqol86：证明论重置时立即获得 10 非递归次数（同样受系统3非递归次数获取加成）
+  if ((s.up['Uqol86'] || 0) > 0) s.ne.resets += Math.max(10, Math.floor(10 * pi1))
   // M7-1：每次证明论重置获得 3 生活质量水晶
   if (parses >= 1) s.pe.crystals += 3
   // 愿力：每次证明论重置 +10

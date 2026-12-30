@@ -120,10 +120,11 @@ addTab({
       const eeTotal = d(s.res.total.ee)
       const eePow = d(1).add(eeTotal.mul(0.001).min(1))
       const trophy = s.unlock.firstExpTrophy ? 1.03 : 1
-      info.innerHTML = `指数能量：${fmt(s.res.ee)}（累计 ${fmt(eeTotal)}）| `
-        + `生活质量点：${s.qol.points}（每次指数重置获得 3 点）<br/>`
+      info.innerHTML = `<div class="tab-text">指数能量：${fmt(s.res.ee)}（累计 ${fmt(eeTotal)}）| `
+        + `生活质量点：${s.qol.points}（每次指数重置获得 3 点）| `
         + `累计指数能量使数值获取 ^${fmt(eePow)}（=1+min(1+0.001×累计指数能量,2)）`
         + (s.unlock.firstExpTrophy ? `，首次指数重置战利品再使数值获取^${fmt(trophy)}` : '')
+        + '</div>'
       updateU3(s, der)
       qol.update(s, der)
     }

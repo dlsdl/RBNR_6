@@ -16,7 +16,7 @@
 //   （初始各维度数量为 1，因此初始推演进度产出为 1/秒。）
 import { M, MZERO, MONE, madd, msub, mmul, mpow, mdiv, mlog10, mslog, mtetr, fmtM, mToNum } from '../../core/metanum.js'
 import { addProducer } from '../../core/engine.js'
-import { ordCap } from '../../core/ordinal.js'
+import { ordCap, addCumOrdinal } from '../../core/ordinal.js'
 import { addTab } from '../../ui/tabs.js'
 import { el } from '../../ui/dom.js'
 import { getState as getS } from '../../core/engine.js'
@@ -124,7 +124,9 @@ function applyOrdSlogBoost(s, elapsed) {
     const next = mtetr(10, nh)
     if (next && !M(next).isNaN() && next.gt(cur)) {
       const cap = ordCap(s)
-      s.ord.value = next.gt(cap) ? cap : next
+      const nextVal = next.gt(cap) ? cap : next
+      s.ord.value = nextVal
+      addCumOrdinal(s, msub(nextVal, cur))
     }
   } catch { /* 忽略极端值 */ }
 }

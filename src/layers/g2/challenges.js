@@ -122,7 +122,7 @@ addTab({
   show: (s) => owned(s, 'U2-8') > 0,
   mount(root) {
     root.insertAdjacentHTML('beforeend',
-      '<h2>乘法挑战</h2><div class="tab-quote">从游戏设计的角度来说，挑战是玩家在游戏过程中需要面对的考验</div><div>进入任何挑战都将导致一次乘法重置（只保留加粗升级），进行任何重置不会自动退出挑战。</div>')
+      '<h2>乘法挑战</h2><div class="tab-quote">从游戏设计的角度来说，挑战是玩家在游戏过程中需要面对的考验</div><div class="tab-text">进入任何挑战都将导致一次乘法重置（只保留加粗升级），进行任何重置不会自动退出挑战。</div>')
     const grid = el('div', 'ch-grid')
     const refs = CHALLENGES.map((c) => {
       const card = el('div', 'ch-card')

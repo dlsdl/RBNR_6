@@ -4,12 +4,12 @@
 // 升级天+1，资源获取×2 上限×1024）→ 10 次无限且买完 10 个升级天 → 打破无限 →
 // 第0~3层冻结为 Infinity，序数值每秒自动增长（上限记号极限 4↑↑4），prss 子选项卡开启。
 import { d, Decimal, ONE, ZERO, tetr } from '../../core/bignum.js'
-import { M, MZERO, MONE, mmul, mToNum, fmtM } from '../../core/metanum.js'
+import { M, MZERO, MONE, madd, mmul, mToNum, fmtM } from '../../core/metanum.js'
 import { addProducer, addPostTick, addAutoBuyer, getState } from '../../core/engine.js'
 import { addContributor } from '../../core/derived.js'
 import { el } from '../../ui/dom.js'
 import { emit, EVT } from '../../core/events.js'
-import { ordinalCNF, baseOf, ordGain, addOrdinal, NOTATION_LIMIT, BMS_LIMIT } from '../../core/ordinal.js'
+import { ordinalCNF, baseOf, ordGain, addOrdinal, ordV, NOTATION_LIMIT, BMS_LIMIT } from '../../core/ordinal.js'
 import * as reg from '../../core/registry.js'
 import { buySquaresMax } from '../g3/board.js'
 
@@ -97,9 +97,32 @@ export function startSingularity(s) {
   emit(EVT.TOAST, { text: '奇点生成器启动：末日……终将降临……' })
 }
 
-// 第二次启动奇点生成器：打破无限后、完成第2次果报（Laver 阶层解锁）即可再次启动，展开大基数宇宙（第8层）
+// 打破无限后奇点能量 = ω（在底数 b 下序数值为 b）；每次果报 +1（ω+n 在底数 b 下数值为 b+n）
+export function singEnergyValue(s) {
+  if (!s.ord.singOmega) return M(s.ord.singEnergy || 0)
+  const n = s.ord.singCount == null ? (s.gb.count || 0) : s.ord.singCount
+  return madd(ordV.omega(baseOf(s)), n)
+}
+
+// 第二次启动奇点生成器价格：ω2（= ω·2 = prss (0,1,0,1)，在底数 b 下数值为 2b）
+export function secondSingPrice(s) {
+  return mmul(ordV.omega(baseOf(s)), 2)
+}
+
+// 奇点能量文本：ω、ω+1 … ω+3，底数 4 时第 4 次果报后由 ω+4 进位为 ω2
+export function singEnergyText(s) {
+  if (!s.ord.singOmega) return fmtM(M(s.ord.singEnergy || 0))
+  const b = baseOf(s)
+  const v = singEnergyValue(s).toNumber()
+  const k = Math.max(1, Math.floor((v + 1e-9) / b))
+  const r = Math.max(0, Math.round(v - k * b))
+  const head = k === 1 ? 'ω' : `ω${k}`
+  return r > 0 ? `${head}+${r}` : head
+}
+
+// 第二次启动奇点生成器：果报 4 次后且奇点能量达到 ω2（底数 4 下 4 次果报恰好由 ω+4 进位到 ω2），解锁第8层基数
 export function canSecondSingularity(s) {
-  return !!s.ord.broken && (s.ord.singRestarts || 0) < 1 && s.gb.count >= 2
+  return !!s.ord.broken && (s.ord.singRestarts || 0) < 1 && s.gb.count >= 4 && singEnergyValue(s).gte(secondSingPrice(s))
 }
 
 export function startSecondSingularity(s) {
@@ -213,6 +236,7 @@ export function breakInfinity(s) {
   s.ord.singOmega = true
   s.ord.sing = false
   s.ord.singEnergy = 0
+  s.ord.singCount = 0 // 奇点能量变为 ω（尚未累积果报 +1）
   // 第0~3层与数论研究1~2保持最大已获得状态；四种资源变为 break_eternity 的 Infinity
   for (const k of ['number', 'ae', 'me', 'ee']) {
     s.res[k] = Decimal.dInf
@@ -293,6 +317,11 @@ export function canGuobao(s) {
 export function doGuobao(s) {
   if (!canGuobao(s)) return
   s.gb.count++
+  // 每次果报使奇点能量在 ω 之后增加 1（底数 4 时第 4 次果报由 ω+4 进位到 ω2）
+  if (s.ord.broken || s.ord.singOmega) {
+    s.ord.singOmega = true
+    s.ord.singCount = (s.ord.singCount == null ? s.gb.count - 1 : s.ord.singCount) + 1
+  }
   if (s.gb.count === 1) {
     s.he.charged = true // 第1次果报：九头蛇能量 → 充能九头蛇能量
   } else if (s.gb.count === 2) {
@@ -303,8 +332,10 @@ export function doGuobao(s) {
   emit(EVT.UNLOCK, { name: '果报' })
   if (s.gb.count === 1) {
     emit(EVT.TOAST, { text: '第1次果报：九头蛇能量转化为充能九头蛇能量。BMS、Hydra模式、UNOCF、花园、神谕已开启。', cls: 'ms' })
-  } else {
+  } else if (s.gb.count === 2) {
     emit(EVT.TOAST, { text: '第2次果报：充能九头蛇能量转化为压缩九头蛇能量，非递归能量化为压缩形态。Laver 阶层已开启，U4 类升级除 U4-2 外全部失效。', cls: 'ms' })
+  } else {
+    emit(EVT.TOAST, { text: `第${s.gb.count}次果报：奇点能量 +1（当前 ${singEnergyText(s)}）。`, cls: 'ms' })
   }
 }
 
@@ -317,6 +348,9 @@ export function resetLayers4to7(s) {
     s.up[id] = 0
   }
   s.ord.value = MZERO
+  s.ord.hydraGain = MZERO
+  s.ord.neGain = MZERO
+  s.ord.peGain = MZERO
   s.ord.days = Object.create(null)
   const crystals = s.pe.crystals
   const cry = s.pe.cry
@@ -324,14 +358,14 @@ export function resetLayers4to7(s) {
     energy: MZERO, total: MZERO, charged: s.he.charged, compressed: s.he.compressed, modeResets: 0,
     trans: MZERO, asc: MZERO, beyond: MZERO, rebirth: MZERO,
     autoT: false, autoA: false, autoB: false, autoR: false,
-    heads: MZERO, chops: MZERO, chopsTotal: MZERO, hydra: 1, mode: 'normal', autoChop: false,
+    heads: MZERO, chops: MZERO, chopsTotal: MZERO, hydra: 1, mode: 'normal', autoChop: false, hydraTree: null,
     dil: { active: false, enteredAt: 0, solvents: [0, 0, 0, 0, 0, 0, 0, 0, 0], snap: null, solution: MZERO, best: MZERO, prions: MZERO },
     lastResetAt: Date.now(),
     accel: 0
   }
   s.ne = { energy: MZERO, compressed: s.ne.compressed, resets: 0, startAt: Date.now(), theo: MZERO, chActive: null, ch: [0, 0, 0, 0, 0, 0], tree: Object.create(null) }
-  // 水晶（Uqol71~76）保留：挑战完成次数与数论研究5 解锁
-  for (let i = 1; i <= 6; i++) if (cry[`Uqol7${i}`]) s.ne.ch[i - 1] = 5
+  // 水晶（Uqol71~76）保留：挑战完成次数与数论研究5 解锁（拥有记录在 s.up）
+  for (let i = 1; i <= 6; i++) if ((s.up[`Uqol7${i}`] || 0) > 0 || cry[`Uqol7${i}`]) s.ne.ch[i - 1] = 5
   s.pe = { energy: MZERO, parse: [0, 0, 0, 0, 0, 0, 0], parseIdx: 0, parseAt: Date.now(), crystals, cry }
   s.nt3 = { x: M(11), x31: MONE, x32: MONE, x33: MONE, t31: MONE, t32: MONE, t33: MONE }
   s.nt4 = { x: MZERO, a: MZERO, b: MONE, c: MONE }
@@ -353,7 +387,7 @@ export function resetLayers4to7(s) {
   s.unlock.garden = false
   s.unlock.nt3 = false
   s.unlock.nt4 = false
-  s.unlock.nt5 = !!(cry['Uqol76'] && s.ne.ch[5] >= 1)
+  s.unlock.nt5 = !!(((s.up['Uqol76'] || 0) > 0 || cry['Uqol76']) && s.ne.ch[5] >= 1)
   s.unlock.hydra = false
   s.unlock.nonrec = false
   s.unlock.proof = false

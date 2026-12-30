@@ -131,7 +131,7 @@ const DEFS = [
 function u4BasePrice(s) {
   const b = baseOf(s)
   const lv = s.up['U4-4'] || 0
-  return mpow(M(b), mmul(M(b), (lv + 1) * 2))
+  return mpow(M(b), mmul(M(b), lv + 4))
 }
 // U4-9 / U4-10：基础 ω^(ω^ω×2)，每级 ×ω^(ω²)
 function u4LatePrice(s, id) {

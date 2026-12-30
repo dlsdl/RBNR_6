@@ -137,7 +137,7 @@ export function buy(id, mode = 'one') {
   if (n <= 0) return
   const cost = sumPrice(def, s, bought, n)
   if (moneyOf(s, key).lt(cost)) return
-  if (mode === 'one') spend(s, key, cost)
+  spend(s, key, cost)
   s.up[id] = bought + n
   if (def.onBuy) def.onBuy(s, n)
 }

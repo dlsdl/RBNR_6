@@ -6,7 +6,7 @@ import { addProducer } from '../../core/engine.js'
 import { addResetBtn } from '../../ui/resetbtns.js'
 import { emit, EVT } from '../../core/events.js'
 import { registerWatcher } from '../../core/watchers.js'
-import { baseOf, addOrdMult, addOrdExp, ordV, BOLD_UPS } from '../../core/ordinal.js'
+import { baseOf, addOrdMult, addOrdExp, ordV, BOLD_UPS, neCumOrd } from '../../core/ordinal.js'
 import { effect as unocfEffect } from './unocf.js'
 import { resetBms } from '../g4/bms.js'
 import { resetHydraMode } from '../g5/hydramode.js'
@@ -16,14 +16,17 @@ export const NE_NAME = (s) => (s.ne.compressed ? '压缩非递归能量' : '非�
 // ---- 重置 ----
 export function nonrecPreview(s) {
   const b = baseOf(s)
-  if (s.ord.value.lt(M(2))) return MZERO
-  const inner = mlog(s.ord.value, b)
-  const g = mfloor(msub(inner, mpow(M(b), M(b)))).add(1)
+  const v = neCumOrd(s)
+  if (v.lt(M(2))) return MZERO
+  const inner = mlog(v, b)
+  const raw = msub(inner, mpow(M(b), M(b)))
+  if (raw.lte(0)) return MZERO
+  const g = mfloor(raw).add(1)
   return g.gt(0) ? mmul(g, unocfEffect(s)) : MZERO
 }
 
 export function canNonrecReset(s) {
-  return s.unlock.nonrec && !s.he.dil.active && s.ord.value.gte(ordV.omegaOmegaOmega(baseOf(s)))
+  return s.unlock.nonrec && !s.he.dil.active && neCumOrd(s).gte(ordV.omegaOmegaOmega(baseOf(s)))
 }
 
 // 第4~5层重置（保留循环；M6 里程碑决定保留范围；加粗解锁性升级永不重置）
@@ -31,7 +34,14 @@ function resetLayers45(s) {
   const keepU5 = new Set(BOLD_UPS)
   if (s.ne.resets >= 2) for (const id of ['U5-1', 'U5-2', 'U5-3', 'U5-4', 'U5-9', 'U5-10', 'U5-11', 'U5-12']) keepU5.add(id)
   if (s.ne.resets >= 5) for (let i = 1; i <= 16; i++) keepU5.add(`U5-${i}`)
-  if (s.he.dil.active) { s.he.dil.active = false; s.he.dil.snap = null }
+  // M6-9 之前非递归重置会重置稀释（溶液、溶剂等级、溶液升级等）；M6-9 后不再重置稀释
+  if (s.ne.resets < 9) {
+    s.he.dil = {
+      active: false, enteredAt: 0, solvents: [0, 0, 0, 0, 0, 0, 0, 0, 0], snap: null,
+      solution: MZERO, best: s.he.dil.best || MZERO, prions: MZERO
+    }
+    for (const id of Object.keys(s.up)) if (/^U5D-/.test(id)) s.up[id] = 0
+  }
   for (const id of Object.keys(s.up)) {
     if (/^U4-/.test(id) && !BOLD_UPS.has(id)) s.up[id] = 0
     if (/^U5-/.test(id) && !keepU5.has(id)) s.up[id] = 0
@@ -43,7 +53,7 @@ function resetLayers45(s) {
   s.he.energy = MZERO
   s.he.total = MZERO
   s.he.trans = MZERO; s.he.asc = MZERO; s.he.beyond = MZERO; s.he.rebirth = MZERO
-  s.he.heads = MZERO; s.he.chops = MZERO
+  s.he.heads = MZERO; s.he.chops = MZERO; s.he.hydraTree = null
   // M6-8 之前重置当前九头蛇数，避免砍伐需求停留在击败第 n 个的高门槛
   if (s.ne.resets < 8) s.he.hydra = 1
   if (s.ne.resets < 8) s.he.autoChop = false
@@ -72,6 +82,8 @@ export function doNonrecReset(s, rewarded = true) {
     s.ne.total = madd(s.ne.total || MZERO, gain)
   }
   s.ord.value = MZERO
+  s.ord.hydraGain = MZERO
+  s.ord.neGain = MZERO
   resetLayers45(s)
   s.ne.resets++
   s.ne.startAt = Date.now()
@@ -233,7 +245,8 @@ export function heGainMult(s) {
   let mult = M(1)
   let expProd = 1
   if (s.ne.resets >= 1) mult = mmul(mult, mpow(M(4), s.ne.resets)) // M6-1
-  if (s.up['U6-4'] > 0) mult = mmul(mult, 10)
+  if (s.up['U6-3'] > 0) mult = mmul(mult, 4) // U6-3：九头蛇能量获取 ×4
+  if (s.up['U6-8'] > 0) mult = mmul(mult, madd(s.ne.total || MZERO, 1)) // U6-8：九头蛇能量获取 ×(累计非递归能量+1)
   if (s.up['NT4-U8'] > 0) mult = mmul(mult, 10) // NT4-U8：九头蛇能量获取 ×10
   if (treeHas(s, 'NRT3-1')) mult = mmul(mult, mpow(mpow(M('1e5'), 1.05), treeSign(s, 'NRT3-1')))
   if (treeHas(s, 'NRT5-1')) mult = mmul(mult, mpow(mpow(M(35), 1.05), treeSign(s, 'NRT5-1')))
@@ -258,7 +271,8 @@ export function applyHeBonus(s, amount) {
 addOrdMult((s) => {
   if (!s.unlock.nonrec) return M(1)
   let m = M(1)
-  if (s.up['U6-1'] > 0) m = mmul(m, 3)
+  if (s.up['U6-1'] > 0) m = mmul(m, 4) // U6-1：序数值获取速度 ×4
+  if (s.up['U6-6'] > 0) m = mmul(m, madd(s.ne.total || MZERO, 1)) // U6-6：序数值获取速度 ×(累计非递归能量+1)
   return m
 })
 addOrdExp((s) => {

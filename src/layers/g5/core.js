@@ -5,7 +5,7 @@ import { M, MZERO, MONE, mmin, mpow, mmul, madd, msub, mdiv, mfloor, mlog, fmtM,
 import { addProducer, addAutoBuyer } from '../../core/engine.js'
 import { addResetBtn } from '../../ui/resetbtns.js'
 import { emit, EVT } from '../../core/events.js'
-import { baseOf, addOrdMult, addOrdExp, ordV, BOLD_UPS } from '../../core/ordinal.js'
+import { baseOf, addOrdMult, addOrdExp, ordV, BOLD_UPS, hydraCumOrd } from '../../core/ordinal.js'
 import { heCostMult, dilBlocksHe, dilBlocksEngine } from './dilute.js'
 import { u54Mult } from '../research/nt4.js'
 import { heGainMult } from '../g6/core.js'
@@ -34,23 +34,32 @@ export const HC = (v) => (s) => mpow(M(v), heCostMult(s))
 // ---- 九头蛇重置 ----
 export function hydraPreview(s) {
   const b = baseOf(s)
-  const inner = s.ord.value.root(b)
-  const g = mfloor(msub(inner, b)).add(1)
+  const v = hydraCumOrd(s)
+  const inner = v.gt(0) ? v.root(b) : MZERO
+  const raw = msub(inner, b)
+  if (raw.lte(0)) return MZERO
+  const g = mfloor(raw).add(1)
   return g.gt(0) ? g : MZERO
+}
+
+// 实际执行九头蛇重置时获得的九头蛇能量（含所有获取倍率），与重置按钮显示共用
+export function hydraResetGain(s) {
+  return mmul(mmul(mmul(hydraPreview(s), heGainMult(s)), heExtraMult(s)), laverChargeMult(s))
 }
 
 export function canHydraReset(s) {
   // 稀释中同样允许九头蛇重置（受溶剂 8 等单独限制）
-  return s.unlock.hydra && s.ord.value.gte(ordV.omegaOmega(baseOf(s)))
+  return s.unlock.hydra && hydraCumOrd(s).gte(ordV.omegaOmega(baseOf(s)))
 }
 
 export function doHydraReset(s) {
   if (!canHydraReset(s) || dilBlocksHe(s)) return
-  const gain = mmul(mmul(mmul(hydraPreview(s), heGainMult(s)), heExtraMult(s)), laverChargeMult(s))
+  const gain = hydraResetGain(s)
   s.he.energy = madd(s.he.energy, gain)
   s.he.total = madd(s.he.total, gain)
   s.he.lastResetAt = Date.now()
   s.ord.value = MZERO
+  s.ord.hydraGain = MZERO
   resetBms(s) // 第4层内容（含 BMS）随九头蛇重置
   // 重置第4层除循环之外的内容：prss 升级（U5-3 保留全部；加粗解锁性升级永不重置）
   if ((s.up['U5-2'] || 0) === 0) {
@@ -72,10 +81,14 @@ export const engineDefs = [
   { key: 'rebirth', label: '轮回', unlock: 'U5-8', auto: 'U5-12', src: '超越值' }
 ]
 
-// 引擎指数：1+log₂(值+1)/10，再开 0.5 / 0.25 次方（全程 MetaNum）
+// 转生乘数 / 超越乘数：10^(log10(值+1)^0.6)（全程 MetaNum）
+function pow10LogBonus(v) {
+  const lg = mlog(madd(v, 1), 10)
+  return mpow(M(10), mpow(lg, 0.6))
+}
 export function transIndex(s) {
   if (s.he.trans.lte(0)) return MONE
-  return mpow(mlog(madd(s.he.trans, 2), 2), 2)
+  return pow10LogBonus(s.he.trans)
 }
 export function ascIndex(s) {
   if (s.he.asc.lte(0)) return MONE
@@ -83,7 +96,7 @@ export function ascIndex(s) {
 }
 export function beyondIndex(s) {
   if (s.he.beyond.lte(0)) return MONE
-  return mpow(mlog(madd(s.he.beyond, 2), 2), 2)
+  return pow10LogBonus(s.he.beyond)
 }
 export function rebirthIndex(s) {
   if (s.he.rebirth.lte(0)) return MONE
@@ -93,16 +106,14 @@ export function rebirthIndex(s) {
 // 引擎重置值对其它资源的加成公式（实时数值，供页面显示）
 export const ENGINE_BONUS = {
   trans: (s) => {
-    const v = s.he.trans
-    return `加成：转生乘数 = log₂(转生值+2)² = ${fmtM(mpow(mlog(madd(v, 2), 2), 2))}，序数值增加速度 ×该乘数。`
+    return `加成：转生乘数 = 10^(log₁₀(转生值+1)^0.6) = ${fmtM(transIndex(s))}，序数值增加速度 ×该乘数。`
   },
   asc: (s) => {
     const v = s.he.asc
     return `加成：飞升指数 = log₂(飞升值+2)^0.1 = ${fmtM(mpow(mlog(madd(v, 2), 2), 0.1))}，序数值增加速度 ^该指数。`
   },
   beyond: (s) => {
-    const v = s.he.beyond
-    return `加成：超越乘数 = log₂(超越值+2)² = ${fmtM(mpow(mlog(madd(v, 2), 2), 2))}，转生值/飞升值获取数量 ×该乘数。`
+    return `加成：超越乘数 = 10^(log₁₀(超越值+1)^0.6) = ${fmtM(beyondIndex(s))}，转生值/飞升值获取数量 ×该乘数。`
   },
   rebirth: (s) => {
     const v = s.he.rebirth
@@ -110,7 +121,7 @@ export const ENGINE_BONUS = {
   }
 }
 
-// 转生值/飞升值获取：受超越乘数 (超越值+2)^2 与轮回指数 (轮回值+2)^0.1 影响
+// 转生值/飞升值获取：受超越乘数与轮回指数影响
 // M6-3：各种值 ×(1+非递归重置次数)；NT4-U5/U7：前2/后2种重置的值获取 ×log₁₀(九头蛇能量+1)
 export function engineGain(s, key) {
   if (dilBlocksEngine(s)) return MZERO // 溶剂7：天堂已满
@@ -172,11 +183,11 @@ addOrdMult((s) => {
   let m = M(1)
   if ((s.up['U5-1'] || 0) > 0) {
     let e = 2
-    if ((s.up['U6-3'] || 0) > 0) e += 1 // U6-3：指数 +1
+    if ((s.up['U6-4'] || 0) > 0) e += 1 // U6-4：U5-1 的指数 +1
     if ((s.up['NT4-U2'] || 0) > 0) e += 1 // NT4-U2：指数 +1
-    m = mmul(mpow(madd(mlog(madd(s.he.total, 1),2),1), e), (s.up['U6-2'] || 0) > 0 ? 10 : 1)// U6-2：U5-1 变成 ×10
+    m = mmul(m, mpow(madd(mlog(madd(s.he.total, 1), 2), 1), e))
   }
-  if (s.he.trans.gt(0)) m = mmul(mpow(mlog(madd(s.he.trans, 2), 2), 2), m) // 转生乘数
+  if (s.he.trans.gt(0)) m = mmul(transIndex(s), m) // 转生乘数
   return m
 })
 addOrdExp((s) => {
@@ -192,7 +203,7 @@ addOrdExp((s) => {
 addResetBtn({
   type: 'hydra', label: '九头蛇重置', cls: 'reset-hydra', order: 30,
   show: (s) => s.unlock.hydra,
-  gainText: (s) => `+${fmtM(hydraPreview(s))}`,
-  canReset: (s) => canHydraReset(s) && hydraPreview(s).gte(1),
+  gainText: (s) => `+${fmtM(hydraResetGain(s))}`,
+  canReset: (s) => canHydraReset(s) && hydraResetGain(s).gte(1) && !dilBlocksHe(s),
   onClick: (s) => doHydraReset(s)
 })

@@ -253,7 +253,19 @@ export function ordGain(s) {
   return mmul(ordBaseGain(s), mpow(mult, exp))
 }
 
-// 序数值入账（突破无限后按秒增长，上限为当前记号极限）
+// 各层重置周期内累计获得的序数值（旧存档字段为 null 时用当前 ord.value 起步）
+export function hydraCumOrd(s) { return s.ord.hydraGain == null ? M(s.ord.value || 0) : s.ord.hydraGain }
+export function neCumOrd(s) { return s.ord.neGain == null ? M(s.ord.value || 0) : s.ord.neGain }
+export function peCumOrd(s) { return s.ord.peGain == null ? M(s.ord.value || 0) : s.ord.peGain }
+
+export function addCumOrdinal(s, amount) {
+  if (!amount || !amount.gt(0)) return
+  s.ord.hydraGain = madd(hydraCumOrd(s), amount)
+  s.ord.neGain = madd(neCumOrd(s), amount)
+  s.ord.peGain = madd(peCumOrd(s), amount)
+}
+
+// 序数值入账（突破无限后按秒增长，当前拥有上限为 ordCap；周期累计收入不受上限截断）
 export function addOrdinal(s, amount) {
   if (!s.ord.broken) return
   const cap = ordCap(s)
@@ -262,6 +274,7 @@ export function addOrdinal(s, amount) {
   const gained = msub(v, s.ord.value)
   s.ord.value = v
   if (gained.gt(0)) s.ord.total = madd(s.ord.total || MZERO, gained)
+  addCumOrdinal(s, amount)
 }
 
 export default {

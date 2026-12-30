@@ -22,8 +22,15 @@ const DEC_ROWS = [
   { name: '指数能量', key: 'ee' }
 ]
 // 第4~7层资源（MetaNum）
+function setOrdStage(s, v) {
+  s.ord.value = v
+  s.ord.hydraGain = v
+  s.ord.neGain = v
+  s.ord.peGain = v
+}
+
 const M_ROWS = [
-  { name: '序数值', get: (s) => s.ord.value, set: (s, v) => { s.ord.value = v } },
+  { name: '序数值', get: (s) => s.ord.value, set: (s, v) => { setOrdStage(s, v) } },
   { name: '九头蛇能量', get: (s) => s.he.energy, set: (s, v) => { s.he.energy = v } },
   { name: '非递归能量', get: (s) => s.ne.energy, set: (s, v) => { s.ne.energy = v } },
   { name: '证明论能量', get: (s) => s.pe.energy, set: (s, v) => { s.pe.energy = v } }
@@ -121,7 +128,7 @@ function maxHydra(s) {
 
 // 第6层 · 非递归：U6 全买、里程碑满、研究树全开、挑战全通
 function maxNonrec(s) {
-  for (const id of ['U6-1', 'U6-2', 'U6-3', 'U6-4']) upMin(s, id)
+  for (let i = 1; i <= 8; i++) upMin(s, `U6-${i}`)
   s.ne.resets = Math.max(s.ne.resets || 0, 10)
   s.ne.energy = mmax(s.ne.energy, M('1e50'))
   s.ne.total = mmax(s.ne.total, M('1e50'))
@@ -138,7 +145,7 @@ function stageG4(s) {
   upMin(s, 'U4-9', 35); upMin(s, 'U4-10', 35)
   s.unlock.nt3 = true
   s.unlock.hydra = true
-  s.ord.value = ordV.omegaOmega(baseOf(s))
+  setOrdStage(s, ordV.omegaOmega(baseOf(s)))
   s.ord.total = s.ord.value
 }
 
@@ -148,7 +155,7 @@ function stageG45(s) {
   upMin(s, 'U4-7')
   s.unlock.nonrec = true
   maxHydra(s)
-  s.ord.value = ordV.omegaOmegaOmega(baseOf(s))
+  setOrdStage(s, ordV.omegaOmegaOmega(baseOf(s)))
   s.ord.total = s.ord.value
 }
 
@@ -158,7 +165,7 @@ function stageG46(s) {
   upMin(s, 'U4-8')
   s.unlock.proof = true
   maxNonrec(s)
-  s.ord.value = ordV.epsilon0(baseOf(s))
+  setOrdStage(s, ordV.epsilon0(baseOf(s)))
   s.ord.total = s.ord.value
 }
 
@@ -172,7 +179,7 @@ function stageG47(s) {
   s.pe.parse = [8, 0, 0, 0, 0, 0, 0]
   s.unlock.garden = true
   s.gb.unlocked = true
-  s.ord.value = NOTATION_LIMIT
+  setOrdStage(s, NOTATION_LIMIT)
   s.ord.total = NOTATION_LIMIT
 }
 
@@ -194,7 +201,7 @@ function stageG4b(s) {
   upMin(s, 'U4-9', 35); upMin(s, 'U4-10', 35)
   s.unlock.nt3 = true
   s.unlock.hydra = true
-  s.ord.value = ordV.omegaOmega(baseOf(s))
+  setOrdStage(s, ordV.omegaOmega(baseOf(s)))
   s.ord.total = s.ord.value
 }
 
@@ -204,7 +211,7 @@ function stageG45b(s) {
   upMin(s, 'U4-7')
   s.unlock.nonrec = true
   maxHydra(s)
-  s.ord.value = ordV.omegaOmegaOmega(baseOf(s))
+  setOrdStage(s, ordV.omegaOmegaOmega(baseOf(s)))
   s.ord.total = s.ord.value
 }
 
@@ -214,7 +221,7 @@ function stageG46b(s) {
   upMin(s, 'U4-8')
   s.unlock.proof = true
   maxNonrec(s)
-  s.ord.value = ordV.epsilon0(baseOf(s))
+  setOrdStage(s, ordV.epsilon0(baseOf(s)))
   s.ord.total = s.ord.value
 }
 
@@ -229,22 +236,25 @@ function stageG47b(s) {
   s.pe.parse = [8, 0, 0, 0, 0, 0, 0]
   s.unlock.garden = true
   s.gb.unlocked = true
-  s.ord.value = BMS_LIMIT
+  setOrdStage(s, BMS_LIMIT)
   s.ord.total = BMS_LIMIT
 }
 
-// 第2次果报后 · 解锁第8层基数（第二次启动奇点生成器）
+// 第4次果报后 · 底数4 使奇点能量 ω+4 进位为 ω2 · 第二次启动奇点生成器解锁第8层基数
 function stageG8(s) {
   stageG47b(s)
-  if ((s.gb.count || 0) < 2) {
-    s.gb.count = 2
+  if ((s.gb.count || 0) < 4) {
+    s.gb.count = 4
     s.he.compressed = true
     s.ne.compressed = true
+    s.up['U4-2'] = 6
     resetLayers4to7(s)
   }
   s.ord.broken = true
   s.ord.frozen = true
   s.ord.singOmega = true
+  s.up['U4-2'] = Math.max(s.up['U4-2'] || 0, 6) // 底数保持 4
+  s.ord.singCount = 4 // ω 经 4 次果报 +4，在底数 4 下进位为 ω2
   if (!s.unlock.cardinal) startSecondSingularity(s)
 }
 
@@ -252,7 +262,7 @@ function stageG8(s) {
 function stageRefine(s) {
   stageG8(s)
   s.unlock.hydra = true
-  s.ord.value = BMS_LIMIT
+  setOrdStage(s, BMS_LIMIT)
   if (!s.iblp) s.iblp = { level: MZERO, tier: MZERO, triple: MZERO, quad: MZERO, chargeLevel: MZERO, chargeTier: MZERO }
   if (s.iblp.chargeLevel == null) s.iblp.chargeLevel = MZERO
   if (s.iblp.chargeTier == null) s.iblp.chargeTier = MZERO
@@ -293,7 +303,7 @@ const STAGES = [
   ['（第一次果报后）完成第4~5层', stageG45b],
   ['（第一次果报后）完成第4~6层', stageG46b],
   ['（第一次果报后）完成第4~7层（能进行第二次果报）', stageG47b],
-  ['（第二次果报后）解锁第8层 · 基数（第二次启动奇点生成器）', stageG8],
+  ['（第4次果报后）解锁第8层 · 基数（第二次启动奇点生成器）', stageG8],
   ['（第二次果报后）Laver 充能阶层1 · 解锁精炼', stageRefine],
   ['（第二次果报后）神谕等级10 · 解锁非递归BMS', stageNbm]
 ]

@@ -3,7 +3,7 @@ import { M, mmul, mpow, fmtM } from '../../core/metanum.js'
 import { addProducer } from '../../core/engine.js'
 import { addTab } from '../../ui/tabs.js'
 import { el } from '../../ui/dom.js'
-import { addOrdMult, addOrdExp, baseOf, ordV } from '../../core/ordinal.js'
+import { addOrdMult, addOrdExp, baseOf, ordV, peCumOrd } from '../../core/ordinal.js'
 import { SYSTEMS, SYS_EFF, PE_NAME } from './core.js'
 
 const ROTATE_MS = 10 * 60 * 1000
@@ -48,6 +48,7 @@ addTab({
       const b = baseOf(s)
       const total = s.pe.parse.reduce((a, x) => a + x, 0)
       info.innerHTML = `${PE_NAME}：<b>${fmtM(s.pe.energy)}</b> ｜ 生活质量水晶：<b>${s.pe.crystals}</b><br/>`
+        + `本次证明论重置累计序数值：<b>${fmtM(peCumOrd(s))}</b><br/>`
         + `需求：序数 ε₀ = <b>${fmtM(ordV.epsilon0(b))}</b>（只能底数降到 4 后达到，当前底数 ${b}）｜ 累计解析成功 ${total} 次`
       for (const r of refs) {
         r.card.classList.toggle('active', r.i === s.pe.parseIdx)

@@ -5,7 +5,7 @@ import { addTab } from '../../ui/tabs.js'
 import { mountOrdBuyables } from '../../ui/ordbuyables.js'
 import { el } from '../../ui/dom.js'
 import { emit, EVT } from '../../core/events.js'
-import { baseOf, ordV, addOrdMult, addOrdExp } from '../../core/ordinal.js'
+import { baseOf, ordV, addOrdMult, addOrdExp, hydraCumOrd } from '../../core/ordinal.js'
 import { getState as getS } from '../../core/engine.js'
 import {
   HE_NAME, HC, engineDefs, ENGINE_BONUS, engineGain, transIndex, ascIndex, beyondIndex, rebirthIndex, doEngineReset
@@ -67,7 +67,7 @@ addTab({
       const beyondMult = beyondIndex(s)
       const rebirthExp = rebirthIndex(s)
       info.innerHTML = `${HE_NAME(s)}：<b>${fmtM(s.he.energy)}</b>（累计 ${fmtM(s.he.total)}）<br/>`
-        + `九头蛇重置需求：序数 ω^ω = <b>${fmtM(ordV.omegaOmega(b))}</b>（底数 ${b}）<br/>`
+        + `本次九头蛇重置累计序数值：<b>${fmtM(hydraCumOrd(s))}</b> ｜ 九头蛇重置需求：序数 ω^ω = <b>${fmtM(ordV.omegaOmega(b))}</b>（底数 ${b}）<br/>`
         + `<b>引擎加成：</b>序数值增加速度 ×转生乘数 ${fmtM(transMult)}、^飞升指数 ${fmtM(ascExp)}<br/>`
         + `转生值/飞升值获取数量 ×超越乘数 ${fmtM(beyondMult)}、^轮回指数 ${fmtM(rebirthExp)}`
       for (const r of engRefs) {

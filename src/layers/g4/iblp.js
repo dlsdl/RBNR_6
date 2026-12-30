@@ -118,6 +118,7 @@ function laverHydraReset(s) {
   if (canHydraReset(s)) {
     doHydraReset(s) // 获得九头蛇能量并重置第4层，序数值归零
   }
+  s.ord.hydraGain = MZERO
   // 无法正常九头蛇重置（未解锁九头蛇 / 稀释限制等）时，仍按九头蛇重置重置第4层内容
   if (M(s.ord.value).gt(0)) {
     s.ord.value = MZERO
@@ -281,11 +282,11 @@ function buildKindGrid(root, kinds) {
 }
 
 addTab({
-  id: 'iblp', title: 'Laver', parent: 'g4', order: 4,
+  id: 'iblp', title: 'iblp', parent: 'g4', order: 4,
   show: (s) => s.gb.count >= 2,
   mount(root) {
     root.insertAdjacentHTML('beforeend',
-      '<h2>Laver 阶层</h2><div class="tab-quote">级别之上是阶层，阶层之上是三重，四重仍在更远处；充能则在一切之上，等待再次攀爬。</div>')
+      '<h2>iblp: Laver 阶层</h2><div class="tab-quote">级别之上是阶层，阶层之上是三重，四重仍在更远处；充能则在一切之上，等待再次攀爬。</div>')
     const info = el('div', 'kv', '')
     root.appendChild(info)
 

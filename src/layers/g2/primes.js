@@ -105,7 +105,7 @@ addTab({
     root.appendChild(info)
     const update = mountBuyables(root, PRIME_DEFS, { cols: 4 })
     return (s, der) => {
-      info.textContent = `因数能量（上限）：${fmt(der.prime.cap)} ｜ 当前倍率 ×${fmt(der.prime.eff)}（q=${der.prime.q}，随时间趋近上限）`
+      info.innerHTML = `<div class="tab-text">因数能量（上限）：${fmt(der.prime.cap)} ｜ 当前倍率 ×${fmt(der.prime.eff)}（q=${der.prime.q}，随时间趋近上限）</div>`
       update(s, der)
     }
   }

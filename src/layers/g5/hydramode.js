@@ -81,6 +81,7 @@ export function doHydraModeReset(s) {
     if (/^U4-/.test(id) && !['U4-5', 'U4-6', 'U4-7', 'U4-8'].includes(id)) s.up[id] = 0
   }
   s.ord.value = MZERO
+  s.ord.hydraGain = MZERO
   resetBms(s)
   emit(EVT.TOAST, { text: `Hydra模式重置：获得 ${fmtM(gain)} 充能九头蛇能量。`, cls: 'ms' })
 }

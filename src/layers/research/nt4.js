@@ -71,9 +71,9 @@ export function u54Mult(s) {
 const DEFS = [
   { id: 'NT4-B1', title: 'NT4-B1', curr: () => 'he', max: () => Infinity, desc: 'a 的值 +1。', geo: { base: () => M(10), rate: 10 }, unlocked: (s) => s.unlock.nt4 },
   { id: 'NT4-B2', title: 'NT4-B2', curr: () => 'x4', max: () => Infinity, desc: '每级使 a 的指数 +0.1。', price: (s, b) => mmul(M(10), mpow(M(10), b)), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U1', title: 'NT4-U1', curr: () => 'tau4', max: () => 1, desc: 'f(x) 公式中的 log₁₀ 变成 log₂。', price: () => M(4), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U2', title: 'NT4-U2', curr: () => 'tau4', max: () => 1, desc: 'U5-1 的指数 +1。', price: () => M(5), unlocked: (s) => s.unlock.nt4 },
-  { id: 'NT4-U3', title: 'NT4-U3', curr: () => 'tau4', max: () => 1, desc: 'b 的值基于转生值 +log₁₀(转生值+1)/20。', price: () => M(6), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U1', title: 'NT4-U1', curr: () => 'tau4', max: () => 1, desc: 'f(x) 公式中的 log₁₀ 变成 log₂。', price: () => M(5), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U2', title: 'NT4-U2', curr: () => 'tau4', max: () => 1, desc: 'U5-1 的指数 +1。', price: () => M(6), unlocked: (s) => s.unlock.nt4 },
+  { id: 'NT4-U3', title: 'NT4-U3', curr: () => 'tau4', max: () => 1, desc: 'b 的值基于转生值 +log₁₀(转生值+1)/20。', price: () => M(7), unlocked: (s) => s.unlock.nt4 },
   { id: 'NT4-U4', title: 'NT4-U4', curr: () => 'tau4', max: () => 1, desc: 'c 的值基于超越值 +log₁₀(超越值+1)/20。', price: () => M(9), unlocked: (s) => s.unlock.nt4 },
   { id: 'NT4-U5', title: 'NT4-U5', curr: () => 'tau4', max: () => 1, desc: '九头蛇能量加成前2种重置的值获取 ×log₁₀(九头蛇能量+1)。', price: () => M(36), unlocked: (s) => s.unlock.nt4 },
   { id: 'NT4-U6', title: 'NT4-U6', curr: () => 'tau4', max: () => 1, desc: 'g(x) 公式中的 log₁₀ 变成 log₂。', price: () => M(54), unlocked: (s) => s.unlock.nt4 },

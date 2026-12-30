@@ -64,7 +64,7 @@ export function defaultState() {
       dilation: false,
       singularity: false,
       garden: false,
-      cardinal: false,   // 第8层 · 基数（第二次启动奇点生成器后解锁）
+      cardinal: false,   // 第8层 · 基数（第4次果报后第二次启动奇点生成器解锁）
       refine: false,     // 第5层 · 精炼（到达 Laver 阶层的充能阶层1后解锁）
       firstExpTrophy: false,
       softcapOnce: false
@@ -98,14 +98,19 @@ export function defaultState() {
     // ---- 第4层及以后（序数 / 九头蛇 / 非递归 / 证明论 / 数论研究3~5 / 果报）----
     ord: {
       sing: false,        // 奇点生成器已启动
-      singEnergy: 0,      // 奇点能量（打破无限后为 ω，见 singOmega）
-      singOmega: false,
+      singEnergy: 0,      // 奇点能量（打破无限后改用 singOmega / singCount 表示 ω+n）
+      singOmega: false,   // 打破无限后奇点能量为 ω（每次果报 +1）
+      singCount: null,    // 打破无限后果报为 ω 累加的次数（null 时旧档回退为 gb.count）
       singRestarts: 0,
       inf: 0,             // 到达无限次数（每次 +ω 序数值、+1 可购升级天）
       broken: false,      // 已打破无限
       frozen: false,      // 第0~3层与数论研究1~2冻结
       value: MZERO,       // 序数值（g_α(底数)）
       total: MZERO,       // 序数值累计（显示用）
+      // 各层本次重置周期内累计获得的序数值（null = 旧存档未初始化，首次读取时回退到当前 ord.value）
+      hydraGain: null,
+      neGain: null,
+      peGain: null,
       days: Object.create(null) // 升级天 Uqol60~69
     },
     he: {
@@ -118,6 +123,7 @@ export function defaultState() {
       autoT: false, autoA: false, autoB: false, autoR: false,
       heads: MZERO, chops: MZERO, chopsTotal: MZERO, // 砍蛇游戏
       hydra: 1, mode: 'normal', autoChop: false,
+      hydraTree: null, // 第1~3个九头蛇的可游玩树状态 { n, turn, root }
       dil: { active: false, enteredAt: 0, solvents: [0, 0, 0, 0, 0, 0, 0, 0, 0], snap: null, solution: MZERO, best: MZERO, prions: MZERO },
       lastResetAt: Date.now(), // 上次九头蛇重置时间（U5D-1 稀释外朊病毒增长用）
       accel: 0            // 加速器等级（果报1次后解锁，占位）

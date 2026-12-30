@@ -74,13 +74,13 @@ addOrdMult((s) => {
 // ---- 购买项 ----
 const DEFS = [
   { id: 'NT3-B1', title: 'NT3-B1', curr: () => 'ord', max: () => Infinity, desc: 'x₃₁ 的值 +1。', priceText: () => 'ω⁴', geo: { base: (s) => mpow(M(baseOf(s)), 4), rate: 2 }, unlocked: (s) => s.unlock.nt3 },
-  { id: 'NT3-B2', title: 'NT3-B2', curr: () => 'ord', max: () => Infinity, desc: 'x₃₂ 的值 +0.1。', priceText: () => 'ω^ω²', price: (s, b) => mpow(M(baseOf(s)), mmul(mpow(M(baseOf(s)), 2), Math.pow(2, b))), unlocked: (s) => s.unlock.nt3 },
-  { id: 'NT3-B3', title: 'NT3-B3', curr: () => 'ord', max: () => Infinity, desc: 'x₃₃ 的值 +0.01。', priceText: () => 'ω^ω^ω', price: (s, b) => mpow(M(baseOf(s)), mpow(M(baseOf(s)), mmul(M(baseOf(s)), Math.pow(2, b)))), unlocked: (s) => s.unlock.nt3 },
+  { id: 'NT3-B2', title: 'NT3-B2', curr: () => 'ord', max: () => Infinity, desc: 'x₃₂ 的值 +1。', priceText: () => 'ω^ω²', price: (s, b) => mpow(M(baseOf(s)), mmul(mpow(M(baseOf(s)), 2), Math.pow(2, b))), unlocked: (s) => s.unlock.nt3 },
+  { id: 'NT3-B3', title: 'NT3-B3', curr: () => 'ord', max: () => Infinity, desc: 'x₃₃ 的值 +1。', priceText: () => 'ω^ω^ω', price: (s, b) => mpow(M(baseOf(s)), mpow(M(baseOf(s)), mmul(M(baseOf(s)), Math.pow(2, b)))), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-B4', title: 'NT3-B4', curr: () => 'ord', max: () => 99, desc: 'SGH 底数 B_S +10。', priceText: () => 'ω⁶', geo: { base: (s) => mpow(M(baseOf(s)), 6), rate: 3 }, unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-B5', title: 'NT3-B5', curr: () => 'ord', max: () => 6, desc: 'HH 底数 B_H -1（10→4）。', priceText: () => 'ω^ω', price: (s, b) => mpow(mpow(M(baseOf(s)), M(baseOf(s))), Math.pow(2, b)*0.8), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-U1', title: 'NT3-U1', curr: () => 'ord', max: () => 1, desc: '生产 1 t₃₁ 每秒。', priceText: () => 'ω^(ω×3)', price: (s) => mpow(M(baseOf(s)), mmul(M(baseOf(s)), 3)), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-U2', title: 'NT3-U2', curr: () => 'ord', max: () => 1, desc: '生产 0.1 t₃₂ 每秒。', priceText: () => 'ω^(ω³)', price: (s) => mpow(M(baseOf(s)), mpow(M(baseOf(s)), 3)), unlocked: (s) => s.unlock.nt3 },
-  { id: 'NT3-U3', title: 'NT3-U3', curr: () => 'ord', max: () => 1, desc: '生产 0.01 t₃₃ 每秒。', priceText: () => 'ω^(ω^ω+1)', price: (s) => mpow(M(baseOf(s)), madd(mpow(M(baseOf(s)), M(baseOf(s))), 1)), unlocked: (s) => s.unlock.nt3 },
+  { id: 'NT3-U3', title: 'NT3-U3', curr: () => 'ord', max: () => 1, desc: '生产 0.01 t₃₃ 每秒。', priceText: () => 'ω^(ω^ω×2)', price: (s) => mpow(M(baseOf(s)), mmul(mpow(M(baseOf(s)), M(baseOf(s))), 2)), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-U4', title: 'NT3-U4', curr: () => 'ord', max: () => 1, desc: '序数增长速度乘以2^(10-底数)。', priceText: () => 'ω^(ω×2)', price: (s) => mpow(M(baseOf(s)), mmul(M(baseOf(s)), 2)), unlocked: (s) => s.unlock.nt3 },
   { id: 'NT3-U5', title: 'NT3-U5', curr: () => 'ord', max: () => 1, desc: 'τ₃ 公式 g_α(B_S) 变成 g_α(g_α(B_S))。', priceText: () => 'ω^(ω×4+1)', price: (s) => mpow(M(baseOf(s)), madd(mmul(M(baseOf(s)), 4), 1)), unlocked: (s) => s.unlock.nt3 }
 ]
@@ -90,8 +90,8 @@ registerMany(DEFS)
 export function nt3Rates(s) {
   const v = s.nt3
   const x31 = M(1 + (s.up['NT3-B1'] || 0))
-  const x32 = M(1 + 0.1 * (s.up['NT3-B2'] || 0))
-  const x33 = M(1 + 0.01 * (s.up['NT3-B3'] || 0))
+  const x32 = M(1 + (s.up['NT3-B2'] || 0))
+  const x33 = M(1 + (s.up['NT3-B3'] || 0))
   const t31 = M(v.t31), t32 = M(v.t32), t33 = M(v.t33)
   // 全程 MetaNum：x₃ 很大时不会出现 Infinity/NaN
   const inner = mpow(mmul(x32, t32), mmul(x33, t33))

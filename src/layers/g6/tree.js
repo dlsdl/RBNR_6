@@ -36,21 +36,122 @@ addTab({
     const refundBtn = el('button', 'btn', '无奖励非递归重置（重置研究树并退还已花费的非递归理论）')
     refundBtn.addEventListener('click', () => { const s = getS(); refundTheo(s); doNonrecReset(s, false) })
     root.append(theoLine, refundBtn)
-    const treeGrid = el('div', 'tree-map')
+    const treeWrap = el('div', 'tree-wrap')
+    const treeMap = el('div', 'tree-map')
+    const CARD_W = 210, ROW_H = 200, CANVAS_W = 1280
+    // 不同行交替使用不同横向间距，让相邻行节点错开，连线自然呈斜线
+    const ROW_PITCH = [260, 340, 260, 0, 250, 340, 250, 0, 340, 260, 0, 0]
+    const byRow = new Map()
+    for (const n of TREE) {
+      if (!byRow.has(n.row)) byRow.set(n.row, [])
+      byRow.get(n.row).push(n)
+    }
+    const rowNodes = new Map()
+    treeMap.style.width = `${CANVAS_W}px`
     const treeRefs = TREE.map((n) => {
+      const list = byRow.get(n.row)
+      const i = list.indexOf(n)
+      const pitch = ROW_PITCH[n.row - 1] || 280
+      const cx = CANVAS_W / 2 + (i - (list.length - 1) / 2) * pitch
+      const left = cx - CARD_W / 2, top = 20 + (n.row - 1) * ROW_H
+      rowNodes.set(n.id, { n, cx })
       const card = el('div', 'buy-card tree-node')
-      card.style.gridColumn = String(n.col)
-      card.style.gridRow = String(n.row)
-      if (n.row === 1) card.classList.add('tree-root')
+      card.style.position = 'absolute'
+      card.style.width = `${CARD_W}px`
+      card.style.left = `${left}px`
+      card.style.top = `${top}px`
       const title = el('div', 'buy-title', n.id)
       const desc = el('div', 'buy-desc', n.desc)
       const btn = el('button', 'buy-cost', '')
       btn.addEventListener('click', () => { const s = getS(); buyTreeNode(s, n) })
       card.append(title, desc, btn)
-      treeGrid.appendChild(card)
+      treeMap.appendChild(card)
       return { n, card, btn }
     })
-    root.appendChild(treeGrid)
+    const svgNS = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(svgNS, 'svg')
+    svg.setAttribute('class', 'tree-links')
+    treeMap.insertBefore(svg, treeMap.firstChild)
+    treeWrap.appendChild(treeMap)
+    root.appendChild(treeWrap)
+
+    // 相邻行连接关系：一对多 / 多对一汇成斜线分支，其余就近向上连接
+    const pairs = []
+    for (let r = 2; r <= 12; r++) {
+      const prev = (byRow.get(r - 1) || []).map((n) => rowNodes.get(n.id)).sort((a, b) => a.cx - b.cx)
+      const cur = (byRow.get(r) || []).map((n) => rowNodes.get(n.id)).sort((a, b) => a.cx - b.cx)
+      if (!prev.length || !cur.length) continue
+      if (prev.length === 1) {
+        for (const v of cur) pairs.push({ u: prev[0].n, v: v.n })
+      } else if (cur.length === 1) {
+        const near = [...prev].sort((a, b) => Math.abs(a.cx - cur[0].cx) - Math.abs(b.cx - cur[0].cx) || a.cx - b.cx).slice(0, 3)
+        for (const u of near) pairs.push({ u: u.n, v: cur[0].n })
+      } else {
+        for (const v of cur) {
+          const u = [...prev].sort((a, b) => Math.abs(a.cx - v.cx) - Math.abs(b.cx - v.cx) || a.cx - b.cx)[0]
+          pairs.push({ u: u.n, v: v.n })
+        }
+      }
+    }
+
+    // 按真实卡片尺寸把连线画在父卡底边与子卡顶边之间（斜线只存在于行间空白带，不穿过其它卡片）
+    let lastSig = ''
+    let linkItems = []
+    const drawLinks = () => {
+      const rectOf = (id) => {
+        const ref = treeRefs.find((r) => r.n.id === id)
+        const card = ref.card
+        const w = card.offsetWidth, h = card.offsetHeight
+        return { left: card.offsetLeft, right: card.offsetLeft + w, top: card.offsetTop, bottom: card.offsetTop + h, w }
+      }
+      const sig = treeRefs.map((r) => `${r.card.offsetLeft},${r.card.offsetTop},${r.card.offsetWidth},${r.card.offsetHeight}`).join(';')
+      if (sig === lastSig) return
+      lastSig = sig
+      let maxBottom = 0
+      for (const r of treeRefs) maxBottom = Math.max(maxBottom, r.card.offsetTop + r.card.offsetHeight)
+      treeMap.style.height = `${maxBottom + 24}px`
+      svg.replaceChildren()
+      // 同父扇出时源点沿父底边按目标顺序展开；同子汇流时终点沿子顶边按父顺序展开（线段互不交叉）
+      const outGroups = new Map(), inGroups = new Map()
+      for (const p of pairs) {
+        if (!outGroups.has(p.u.id)) outGroups.set(p.u.id, [])
+        outGroups.get(p.u.id).push(p)
+        if (!inGroups.has(p.v.id)) inGroups.set(p.v.id, [])
+        inGroups.get(p.v.id).push(p)
+      }
+      const posCache = new Map(pairs.map((p) => [p, { sx: 0, tx: 0 }]))
+      const spread = (count, start, end, i) => count <= 1 ? (start + end) / 2 : start + (end - start) * (i / (count - 1))
+      for (const [id, list] of outGroups) {
+        const r = rectOf(id)
+        const sorted = [...list].sort((a, b) => rowNodes.get(a.v.id).cx - rowNodes.get(b.v.id).cx)
+        sorted.forEach((p, i) => { posCache.get(p).sx = spread(sorted.length, r.left + 24, r.right - 24, i) })
+      }
+      for (const [id, list] of inGroups) {
+        const r = rectOf(id)
+        const sorted = [...list].sort((a, b) => rowNodes.get(a.u.id).cx - rowNodes.get(b.u.id).cx)
+        sorted.forEach((p, i) => { posCache.get(p).tx = spread(sorted.length, r.left + 24, r.right - 24, i) })
+      }
+      linkItems = pairs.map((p) => {
+        const ru = rectOf(p.u.id), rv = rectOf(p.v.id)
+        const line = document.createElementNS(svgNS, 'line')
+        line.setAttribute('class', 'tree-link')
+        line.setAttribute('x1', String(posCache.get(p).sx))
+        line.setAttribute('y1', String(ru.bottom))
+        line.setAttribute('x2', String(posCache.get(p).tx))
+        line.setAttribute('y2', String(rv.top))
+        svg.appendChild(line)
+        return { line, uId: p.u.id, vId: p.v.id }
+      })
+    }
+    requestAnimationFrame(() => {
+      // 窄屏出现横向滚动时默认居中显示整棵树的中心
+      treeWrap.scrollLeft = Math.max(0, (treeWrap.scrollWidth - treeWrap.clientWidth) / 2)
+      drawLinks()
+    })
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => drawLinks())
+      for (const r of treeRefs) ro.observe(r.card)
+    }
     return (s) => {
       theoLine.innerHTML = `非递归理论：<b>${fmtM(s.ne.theo)}</b> ｜ 第5~7行可同时购买 <b>${colBudget(s)}</b> 列`
       theoUpdate(s)
@@ -62,6 +163,7 @@ addTab({
         r.btn.disabled = has || !avail || s.ne.theo.lt(r.n.cost)
         r.btn.textContent = has ? '已购买' : `购买 · ${r.n.cost} 非递归理论`
       }
+      for (const l of linkItems) l.line.classList.toggle('on', !!(s.ne.tree[l.uId] && s.ne.tree[l.vId]))
     }
   }
 })

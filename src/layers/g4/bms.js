@@ -71,7 +71,8 @@ function buyDim(s, i, mode = 'one') {
   s.bms.dims[i] = n0 + 1
 }
 
-// 维度生产：充满后按 (已购买 + 已生成) × 乘数 生成
+// 维度生产：每次进度充满后按 (已购买数量 + 已生成该维度数量) × 乘数 生成下一级
+// 第一维度生成 BMS 能量；第二/三/四维度分别生成第一/二/三维度（存入 made[0..2]）
 addProducer((s, _d, dt) => {
   if (!s.gb || s.gb.count < 1) return
   const sn = mToNum(bmsSpeedMult(s))
@@ -82,14 +83,8 @@ addProducer((s, _d, dt) => {
     if (fills <= 0) continue
     s.bms.prog[i] -= fills
     const mult = dimMult(s, i)
-    const dims = ownedDim(s, i)
-    const old = s.bms.made[i]
-    // made += (dims+made)*mult 次的闭式：made_k = (made+dims)*(1+mult)^k - dims
-    const base = madd(old, dims)
-    const grow = madd(MONE, mult)
-    const next = msub(mmul(base, mpow(grow, fills)), dims)
-    const amount = msub(next, old)
-    s.bms.made[i] = next
+    const count = madd(s.bms.made[i], ownedDim(s, i))
+    const amount = mmul(mmul(count, mult), fills)
     if (i === 0) s.bms.energy = madd(s.bms.energy, amount)
     else s.bms.made[i - 1] = madd(s.bms.made[i - 1], amount)
   }
@@ -374,19 +369,29 @@ addTab({
     const info = el('div', 'kv', '')
     root.appendChild(info)
     root.appendChild(el('h3', '', 'BMS 维度'))
-    const grid = el('div', 'ch-grid')
+    const bars = el('div', 'bms-dims')
     const refs = DIMS.map((D, i) => {
-      const card = el('div', 'ch-card')
-      card.innerHTML = `<div class="buy-title">${D.name}</div><div class="ch-record"></div>`
+      const row = el('div', 'bms-dim')
+      const head = el('div', 'bms-dim-head')
+      const title = el('div', 'buy-title', D.name)
+      const target = i === 0 ? 'BMS 能量' : DIMS[i - 1].name
+      const record = el('div', 'bms-dim-record', '')
+      const actions = el('div', 'bms-dim-actions')
       const btn = el('button', 'btn', '购买')
       const maxBtn = el('button', 'btn mini', '最大')
       btn.addEventListener('click', () => { const s = getS(); if (s.gb.count >= 1) buyDim(s, i) })
       maxBtn.addEventListener('click', () => { const s = getS(); if (s.gb.count >= 1) buyDim(s, i, 'max') })
-      card.append(btn, maxBtn)
-      grid.appendChild(card)
-      return { i, D, card, record: card.querySelector('.ch-record'), btn, maxBtn }
+      actions.append(btn, maxBtn)
+      head.append(title, record, actions)
+      const bar = el('div', 'bms-dim-bar')
+      const fill = el('div', 'bms-dim-fill')
+      const pct = el('div', 'bms-dim-pct', '0.0%')
+      bar.append(fill, pct)
+      row.append(head, bar)
+      bars.appendChild(row)
+      return { i, D, target, row, record, btn, maxBtn, fill, pct }
     })
-    root.appendChild(grid)
+    root.appendChild(bars)
     root.appendChild(el('h3', '', 'BMS 升级'))
     const up = mountOrdBuyables(root, DEFS, { cols: 4 })
     return (s) => {
@@ -397,11 +402,13 @@ addTab({
       for (const r of refs) {
         const n = ownedDim(s, r.i)
         const made = bms.made[r.i]
-        const prog = Math.min(100, bms.prog[r.i] * 100)
+        const raw = Number(bms.prog[r.i])
+        const prog = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw * 100)) : 0
         const price = dimPrice(s, r.i)
-        r.record.innerHTML = `已购 <b>${n}</b> ｜ 已生成 <b>${fmtM(made)}</b><br/>`
-          + `进度 ${prog.toFixed(1)}% ｜ 乘数 ${fmtM(dimMult(s, r.i))}<br/>`
-          + `价格：${fmtM(price)} 序数值`
+        r.record.innerHTML = `已购 <b>${n}</b> ｜ 已生成 <b>${fmtM(made)}</b> ｜ 乘数 <b>${fmtM(dimMult(s, r.i))}</b> ｜ 产出：${r.target}<br/>`
+          + `每 ${r.D.interval} 秒充满一次 ｜ 价格：${fmtM(price)} 序数值`
+        r.fill.style.width = `${prog.toFixed(2)}%`
+        r.pct.textContent = `${prog.toFixed(1)}%`
         r.btn.disabled = s.ord.value.lt(price)
         r.maxBtn.disabled = s.ord.value.lt(price)
       }

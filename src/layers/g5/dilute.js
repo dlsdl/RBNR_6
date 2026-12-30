@@ -9,7 +9,7 @@ import { getState as getS } from '../../core/engine.js'
 import { addTab } from '../../ui/tabs.js'
 import { el } from '../../ui/dom.js'
 import { emit, EVT } from '../../core/events.js'
-import { baseOf, ordV, addOrdMult, addOrdExp } from '../../core/ordinal.js'
+import { baseOf, ordV, addOrdMult, addOrdExp, hydraCumOrd } from '../../core/ordinal.js'
 import { encode, decode } from '../../core/save.js'
 import { treeHas, treeSign } from '../g6/core.js'
 import { effect as unocfEffect, prionEffectNum } from '../g6/unocf.js'
@@ -17,7 +17,7 @@ import { effect as unocfEffect, prionEffectNum } from '../g6/unocf.js'
 const SOLVENTS = [
   { name: '溶剂1 · 时间黑洞', max: 10, desc: '序数值获取速度 ÷5^等级。' },
   { name: '溶剂2 · 阿尔兹海默症', max: 10, desc: '九头蛇升级成本 ^(1.15^等级)。' },
-  { name: '溶剂3 · 地球爆炸', max: 10, desc: (l) => `进入稀释后限时 ${Math.pow(100, 1 - 0.08 * l).toFixed(2)}  秒后强行退出且本次稀释没有奖励。` },
+  { name: '溶剂3 · 地球爆炸', max: 10, desc: (l) => `进入稀释后限时 ${Math.pow(100, 1 - 0.06 * l).toFixed(2)}  秒后强行退出且本次稀释没有奖励。` },
   { name: '溶剂4 · 数论地狱', max: 10, desc: '数论研究4的效果 ^(1-0.2×等级)（从乘以 τ₄ 逐渐变成除以 τ₄）。' },
   { name: '溶剂5 · 朊病毒噩梦', max: 10, desc: '每秒产生 (1+0.01×等级)^稀释中时间-1 朊病毒，超过序数值后强行退出。' },
   { name: '溶剂6 · 核食惊魂', max: 10, desc: '序数值获取速度 ^(1-0.1×等级)。' },
@@ -61,8 +61,8 @@ function solventEffectText(s, i, l) {
   switch (i) {
     case 0: return `序数值获取速度 ÷${fmtM(mpow(M(solvent1Base(s)), l))}`
     case 1: return `九头蛇升级成本 ^${Math.pow(1.15, l).toFixed(2)}`
-    case 2: return `进入 ${Math.pow(100, 1 - 0.08 * l).toFixed(2)} 秒后强制退出（无奖励）`
-    case 3: return `数论研究4 效果 ^${(1 - 0.2 * l).toFixed(2)}`
+    case 2: return `进入 ${Math.pow(100, 1 - 0.06 * l).toFixed(2)} 秒后强制退出（无奖励）`
+    case 3: return `数论研究4 效果 ^${solvent4Exp(s).toFixed(2)}`
     case 4: return `每秒朊病毒增长底数 ${fmtM(prionBase(s, l))}；超过序数值时强制退出`
     case 5: return `序数值获取速度 ^${(1 - 0.1 * l).toFixed(2)}`
     case 6: return '九头蛇引擎无效'
@@ -77,7 +77,8 @@ function snapshotLayer5(s) {
   for (const id of Object.keys(s.up)) if (/^(U5-|U5H-|NT4-)/.test(id)) up[id] = s.up[id]
   return {
     up,
-    he: { energy: s.he.energy, total: s.he.total, trans: s.he.trans, asc: s.he.asc, beyond: s.he.beyond, rebirth: s.he.rebirth, heads: s.he.heads, chops: s.he.chops, chopsTotal: s.he.chopsTotal, hydra: s.he.hydra, autoChop: s.he.autoChop },
+    hydraGain: hydraCumOrd(s),
+    he: { energy: s.he.energy, total: s.he.total, trans: s.he.trans, asc: s.he.asc, beyond: s.he.beyond, rebirth: s.he.rebirth, heads: s.he.heads, chops: s.he.chops, chopsTotal: s.he.chopsTotal, hydra: s.he.hydra, autoChop: s.he.autoChop, hydraTree: s.he.hydraTree },
     nt4: s.nt4,
     nt4Up: Object.keys(s.up).filter((id) => /^NT4-/.test(id)).map((id) => [id, s.up[id]]),
     unlock: { nt4: s.unlock.nt4, hydraGame: s.unlock.hydraGame }
@@ -98,9 +99,11 @@ function restoreLayer5(s, snap) {
   s.he.chopsTotal = snap.he.chopsTotal
   s.he.hydra = snap.he.hydra
   s.he.autoChop = snap.he.autoChop
+  s.he.hydraTree = snap.he.hydraTree || null
   s.nt4 = snap.nt4
   s.unlock.nt4 = snap.unlock.nt4
   s.unlock.hydraGame = snap.unlock.hydraGame
+  if (snap.hydraGain != null) s.ord.hydraGain = snap.hydraGain
 }
 
 // NRC1（突变）：稀释等级被锁定在 [10, 1+完成次数, 10, 10, 10, 9, 1, 0, 0]
@@ -146,11 +149,18 @@ export function dilBlocksHe(s) {
   return (Date.now() - s.he.dil.enteredAt) / 1000 > 5
 }
 
-// NT4 效果倍率（溶剂4）
+// 溶剂4（数论地狱）指数：1 - 0.2×等级（M6-3 后减益变为 1 - 0.1×等级）
+function solvent4Exp(s) {
+  const l = effLevel(s, 3)
+  if (l <= 0) return 1
+  const step = s.ne && s.ne.resets >= 3 ? 0.1 : 0.2
+  return 1 - step * l
+}
+
+// NT4 效果指数（溶剂4 把 τ₄ 的效果 ^(1-0.2×等级) / M6-3 后 ^(1-0.1×等级)）
 export function nt4Mult(s) {
   if (!s.he.dil.active) return 1
-  const l = effLevel(s, 3)
-  return l > 0 ? Math.pow(1 - 0.2 * l, 1) : 1
+  return solvent4Exp(s)
 }
 
 export function enterDilution(s) {
@@ -167,27 +177,30 @@ export function enterDilution(s) {
     if (/^(U5-|U5H-|NT4-)/.test(id) && !KEEP_DILUTE.has(id)) s.up[id] = 0
   }
   s.ord.value = MZERO
+  s.ord.hydraGain = MZERO
   s.he.energy = MZERO
   s.he.total = MZERO
   s.he.trans = MZERO; s.he.asc = MZERO; s.he.beyond = MZERO; s.he.rebirth = MZERO
-  s.he.heads = MZERO; s.he.chops = MZERO; s.he.chopsTotal = MZERO; s.he.hydra = 1; s.he.autoChop = false
-  s.unlock.nt4 = false
+  s.he.heads = MZERO; s.he.chops = MZERO; s.he.chopsTotal = MZERO; s.he.hydra = 1; s.he.autoChop = false; s.he.hydraTree = null
+  // 数论研究4 由加粗升级 U5-13 解锁（进入稀释保留），在稀释中保持开放以便溶剂4（数论地狱）生效
+  if (s.up['U5-13'] > 0) s.unlock.nt4 = true
   s.unlock.hydraGame = false
   s.nt4 = { x: MZERO, a: MZERO, b: MONE, c: MONE }
   emit(EVT.TOAST, { text: '进入稀释：溶剂已注入。' })
 }
 
-// 九头蛇溶液获取量 = 2^(溶剂1-6总等级) × 100^(溶剂7-9总等级) × max(序数值/底数^底数, 1)^(1/16)，硬上限 1e25
+// 九头蛇溶液获取量 = 2^(溶剂1-6总等级) × 100^(溶剂7-9总等级) × max(序数值/底数^底数, 1)^指数（基础 1/16，U6-5 改 1/8，U6-7 改 1/4）
 // 研究树修正：NRT2-1 硬上限改软上限（超出部分 ^0.5）；NRT6-3 ×1.2^1.01；NRT9-1 ^1.02；
 // NRT11-1 基于序数值 ^(1+log₁₀(序数值+10)/1e4)；NRT7-3 重置时间提高；Z2 解析 ^1.05^成功次数；
 // NRC5 取 log₁₀(原公式+10)；NRC6 无法获取；NRC4 前三行研究效果反转。
-function solutionGain(s) {
+export function solutionGain(s) {
   if (s.ne && s.ne.chActive === 6) return MZERO
   const b = baseOf(s)
   const low = [0, 1, 2, 3, 4, 5].reduce((a, i) => a + effLevel(s, i), 0)
   const high = [6, 7, 8].reduce((a, i) => a + effLevel(s, i), 0)
   const ratio = mdiv(s.ord.value, mpow(M(b), M(b)))
-  let base = ratio.gt(1) ? mpow(ratio, 1 / 16) : M(1)
+  const ordExp = s.up['U6-7'] > 0 ? 1 / 4 : (s.up['U6-5'] > 0 ? 1 / 8 : 1 / 16)
+  let base = ratio.gt(1) ? mpow(ratio, ordExp) : M(1)
   if (treeHas(s, 'NRT11-1') && s.ord.value.gt(0)) {
     const p = (1 + Math.log10(mToNum(s.ord.value) + 10) / 1e4) * treeSign(s, 'NRT11-1')
     base = mpow(base, p)
@@ -218,7 +231,10 @@ function exitDilution(s, rewarded) {
   } else {
     emit(EVT.TOAST, { text: '稀释被强行中断，本次没有奖励。' })
   }
-  restoreLayer5(s, decode(s.he.dil.snap))
+  const dilOrdGain = s.ord.hydraGain || MZERO
+  const snap = decode(s.he.dil.snap)
+  restoreLayer5(s, snap)
+  s.ord.hydraGain = madd(snap.hydraGain || MZERO, dilOrdGain)
   s.he.dil.active = false
   s.he.dil.snap = null
 }
@@ -231,7 +247,7 @@ addProducer((s, _d, dt) => {
   // 溶剂3：限时（M6-4：非递归重置每次 +1 秒；NRC3：时间 ÷5）
   const l3 = effLevel(s, 2)
   if (l3 > 0) {
-    let limit = Math.pow(100, 1 - 0.08 * l3)
+    let limit = Math.pow(100, 1 - 0.06 * l3)
     if (s.ne.chActive === 3) limit /= 5
     if (s.ne.resets >= 4) limit += s.ne.resets
     if (t > limit) exitDilution(s, false)

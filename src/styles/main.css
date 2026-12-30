@@ -232,8 +232,9 @@ html, body {
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 .tab-hint, .tab-quote { color: var(--dim); font-style: italic; margin: 6px 0 12px; }
-.tab-panel h2 { color: var(--gold); margin: 4px 0 8px; }
-.tab-panel h3 { color: var(--cyan); margin: 16px 0 8px; }
+.tab-text { color: var(--text); margin: 6px 0 12px; }
+.tab-panel h2 { color: var(--gold); margin: 10px 0 10px; }
+.tab-panel h3 { color: var(--cyan); margin: 8px 0 8px; }
 
 /* 时间碎片 */
 .tf-total { font-size: 18px; color: var(--gold); margin: 8px 0 2px; }
@@ -324,6 +325,8 @@ html, body {
   gap: 8px;
   margin-bottom: 14px;
 }
+/* 生活质量水晶升级固定每行 6 个，随面板宽度自适应收缩 */
+.buy-grid.cry-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 /* 生活质量：每列占页面宽度 15%（5 列共 75%） */
 .buy-grid.qol-grid {
   grid-template-columns: repeat(5, 15%);
@@ -530,6 +533,43 @@ html, body {
 .ch-card.active { border-color: var(--red); }
 .ch-card.done { border-color: var(--green); }
 .ch-record { font-size: 16px; color: var(--dim); margin: 4px 0; }
+
+/* BMS 维度：从上到下 4 条长条，内部填充显示进度 */
+.bms-dims { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 16px; }
+.bms-dim { background: var(--bg2); border: 1px solid var(--line); padding: 10px 12px; }
+.bms-dim-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bms-dim-head .buy-title { min-width: 120px; }
+.bms-dim-record { flex: 1; min-width: 260px; font-size: 15px; color: var(--dim); line-height: 1.65; }
+.bms-dim-actions { display: flex; gap: 6px; }
+.bms-dim-bar {
+  position: relative;
+  height: 24px;
+  margin-top: 8px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.bms-dim-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, #2a6a8a, var(--cyan));
+  transition: width 0.08s linear;
+}
+.bms-dim:nth-child(2) .bms-dim-fill { background: linear-gradient(90deg, #3a5a9a, var(--blue)); }
+.bms-dim:nth-child(3) .bms-dim-fill { background: linear-gradient(90deg, #5a3a9a, var(--purple)); }
+.bms-dim:nth-child(4) .bms-dim-fill { background: linear-gradient(90deg, #8a6a2a, var(--gold)); }
+.bms-dim-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #000000;
+}
 .ch-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* 砍蛇游戏：CSS 绘制的九头蛇结构示意（根在下，节点与连线均为 DOM） */
@@ -554,7 +594,33 @@ html, body {
   font-size: 14px;
 }
 .hydra-node.root { border-color: var(--gold); color: var(--gold); background: #2a2414; }
+.hydra-node.leaf {
+  cursor: pointer; padding: 0; font-family: inherit;
+  background: #3a1414;
+}
+.hydra-node.leaf:hover { background: #5a1a1a; border-color: #ffb0b0; }
+.hydra-node.leaf-display { background: #2a1010; }
 .hydra-link { width: 2px; height: 18px; background: var(--c-l5); }
+/* 可游玩九头蛇：根在下、子节点在上；.hydra-children 从左到右保持固定顺序 */
+.hydra-subtree { display: flex; flex-direction: column-reverse; align-items: center; }
+.hydra-children { display: flex; flex-direction: row; align-items: flex-end; justify-content: center; gap: 14px; position: relative; }
+.hydra-child { position: relative; padding-bottom: 12px; }
+.hydra-child::after {
+  content: '';
+  position: absolute;
+  left: 50%; bottom: 0;
+  width: 2px; height: 12px;
+  background: var(--c-l5);
+  transform: translateX(-1px);
+}
+.hydra-children::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  background: var(--c-l5);
+  opacity: 0.7;
+}
 /* 侧枝：横线 + 末端向上的短线 */
 .hydra-branch { position: relative; width: 34px; height: 2px; background: var(--c-l5); opacity: 0.75; }
 .hydra-branch::after {
@@ -566,26 +632,20 @@ html, body {
   opacity: 0.75;
 }
 
-/* 非递归研究树：按行/列定位的树状网格（NRTn-x 在第 n 行、第 x 列） */
-.tree-map {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(150px, 1fr));
-  grid-auto-rows: min-content;
-  gap: 22px 12px;
-  overflow-x: auto;
-  padding: 10px 0 18px;
-  align-items: start;
-}
-.tree-node { position: relative; }
-/* 非首行节点向上画一条连接线，表现树形分支 */
-.tree-node::before {
-  content: '';
+/* 非递归研究树：节点居中、有间距，行间用直线/斜线连接（节点样式沿用 .buy-card） */
+.tree-wrap { width: 100%; overflow-x: auto; padding: 10px 0 18px; }
+.tree-map { position: relative; margin: 0 auto; }
+.tree-links {
   position: absolute;
-  left: 50%; top: -22px;
-  width: 2px; height: 22px;
-  background: var(--line);
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
 }
-.tree-node.tree-root::before { display: none; }
+.tree-link { stroke: var(--c-l6); stroke-width: 3.5px; stroke-opacity: 0.26; }
+.tree-link.on { stroke-opacity: 0.85; }
+.tree-node { z-index: 1; }
 .tree-node.maxed { border-color: var(--green); }
 
 /* ===== 果报动画：红色放射线 + 中央哭泣脸 ===== */
