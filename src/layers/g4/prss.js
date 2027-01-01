@@ -1,6 +1,6 @@
 // prss.js —— 第4层 · prss 子选项卡：序数以 prss 记号表示，U4-1~U4-10 升级
 // 序数价格按“该序数在当前底数下的序数值”收取（ω² 在底数10 = 100、底数9 = 81）。
-import { M, mpow, mmul, mlog, mtetr, fmtM } from '../../core/metanum.js'
+import { M, mpow, mmul, madd, mlog, mlog10, mtetr, fmtM } from '../../core/metanum.js'
 import { registerMany, owned } from '../../core/ordbuy.js'
 import { addTab } from '../../ui/tabs.js'
 import { mountOrdBuyables } from '../../ui/ordbuyables.js'
@@ -149,8 +149,15 @@ addOrdMult((s) => {
   const l3 = s.up['U4-3'] || 0
   if (l3 > 0) {
     const val = s.ord.value.gt(1) ? s.ord.value : M(1)
-    const lg = mlog(val, baseOf(s)).toNumber()
-    m = mmul(m, Math.pow(1 + lg, l3))
+    let lg = mlog(val, baseOf(s))
+    // MetaNum.log 在 ε₀ 级结构上可能返回 Infinity/NaN，或数值极大导致 JS Math.pow 溢出：
+    // 全程用 MetaNum 计算 (1+log)^l3，并在异常时回退为有限对数
+    if (lg.isNaN() || lg.isInfinity()) {
+      const l10 = mlog10(val)
+      lg = (l10.isNaN() || l10.isInfinity()) ? M(0) : l10.div(Math.log10(baseOf(s)))
+    }
+    const p = mpow(madd(M(1), lg), l3)
+    if (!p.isNaN() && !p.isInfinity()) m = mmul(m, p)
   }
   const l4 = s.up['U4-4'] || 0
   if (l4 > 0) m = mmul(m, 1 + l4)

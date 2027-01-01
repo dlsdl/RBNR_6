@@ -132,7 +132,7 @@ function maxNonrec(s) {
   s.ne.resets = Math.max(s.ne.resets || 0, 10)
   s.ne.energy = mmax(s.ne.energy, M('1e50'))
   s.ne.total = mmax(s.ne.total, M('1e50'))
-  s.ne.theo = mmax(s.ne.theo, M('1e6'))
+  s.ne.theo = mmax(s.ne.theo, M('1e3'))
   for (const node of TREE) s.ne.tree[node.id] = true
   s.ne.ch = [5, 5, 5, 5, 5, 5]
 }
@@ -289,7 +289,7 @@ function stageNbm(s) {
   s.he.energy = mmax(s.he.energy || MZERO, M('1e100'))
 }
 
-const STAGES = [
+export const STAGES = [
   ['完成第0层', stageL0],
   ['完成第0~1层', stageL01],
   ['完成第0~2层', stageL02],

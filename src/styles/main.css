@@ -442,6 +442,20 @@ html, body {
 }
 .apple-actions { margin: 8px 0; display: flex; gap: 8px; }
 .apple-progress { color: var(--cyan); margin: 6px 0; }
+.year-progress-label { margin-top: 18px; }
+.year-progress {
+  position: relative;
+  height: 22px;
+  margin-top: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.year-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2a6a8a, var(--cyan));
+}
 .apple-done { display: flex; flex-wrap: wrap; gap: 6px; }
 .apple-chip {
   background: var(--bg3);

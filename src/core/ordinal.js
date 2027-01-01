@@ -239,35 +239,51 @@ export function ordBaseGain(s) {
   return M(1 + (s.gb && s.gb.count >= 1 ? 0 : (s.up['U4-1'] || 0)))
 }
 
+// MetaNum 非有限判定：同时拦截 NaN 与 Infinity（避免 0×∞、∞−∞ 顺着序数速度/累计量扩散）
+function isBadM(v) {
+  try {
+    const x = M(v)
+    return x.isNaN() || (typeof x.isInfinity === 'function' ? x.isInfinity() : /Infinity/.test(x.toString()))
+  } catch { return true }
+}
+
 export function ordGain(s) {
   if (!s.ord.broken) return MZERO
   let mult = MONE
   for (const fn of speedMods) {
-    try { const v = fn(s); if (v != null) mult = mmul(mult, v) } catch { /* 模块未就绪 */ }
+    try {
+      const v = fn(s)
+      if (v != null && !isBadM(v)) mult = mmul(mult, v)
+      if (isBadM(mult)) return MZERO
+    } catch { /* 模块未就绪 */ }
   }
   let exp = 1
   for (const fn of speedExps) {
     try { const v = fn(s); if (v && isFinite(v)) exp *= v } catch { /* 模块未就绪 */ }
   }
-  if (mult.eq(1) || exp === 1) return mmul(ordBaseGain(s), mult)
-  return mmul(ordBaseGain(s), mpow(mult, exp))
+  if (!isFinite(exp) || exp <= 0) exp = 1
+  const g = (mult.eq(1) || exp === 1) ? mmul(ordBaseGain(s), mult) : mmul(ordBaseGain(s), mpow(mult, exp))
+  return isBadM(g) ? MZERO : g
 }
 
-// 各层重置周期内累计获得的序数值（旧存档字段为 null 时用当前 ord.value 起步）
-export function hydraCumOrd(s) { return s.ord.hydraGain == null ? M(s.ord.value || 0) : s.ord.hydraGain }
-export function neCumOrd(s) { return s.ord.neGain == null ? M(s.ord.value || 0) : s.ord.neGain }
-export function peCumOrd(s) { return s.ord.peGain == null ? M(s.ord.value || 0) : s.ord.peGain }
+// 各层重置周期内累计获得的序数值（旧存档字段为 null 或已损坏为 NaN/Infinity 时用当前 ord.value 回退）
+function cleanCum(v, s) { return v == null || isBadM(v) ? M(s.ord.value || 0) : v }
+export function hydraCumOrd(s) { return cleanCum(s.ord.hydraGain, s) }
+export function neCumOrd(s) { return cleanCum(s.ord.neGain, s) }
+export function peCumOrd(s) { return cleanCum(s.ord.peGain, s) }
 
 export function addCumOrdinal(s, amount) {
-  if (!amount || !amount.gt(0)) return
-  s.ord.hydraGain = madd(hydraCumOrd(s), amount)
-  s.ord.neGain = madd(neCumOrd(s), amount)
-  s.ord.peGain = madd(peCumOrd(s), amount)
+  if (!amount || isBadM(amount) || !amount.gt(0)) return
+  const hv = madd(hydraCumOrd(s), amount), nv = madd(neCumOrd(s), amount), pv = madd(peCumOrd(s), amount)
+  if (isBadM(hv) || isBadM(nv) || isBadM(pv)) return
+  s.ord.hydraGain = hv
+  s.ord.neGain = nv
+  s.ord.peGain = pv
 }
 
 // 序数值入账（突破无限后按秒增长，当前拥有上限为 ordCap；周期累计收入不受上限截断）
 export function addOrdinal(s, amount) {
-  if (!s.ord.broken) return
+  if (!s.ord.broken || !amount || isBadM(amount)) return
   const cap = ordCap(s)
   let v = madd(s.ord.value, amount)
   if (v.gt(cap)) v = cap
